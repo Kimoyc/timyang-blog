@@ -10,7 +10,7 @@ export type CommentSource = {
 export function commentSourceHref({ targetType, targetId }: CommentSource) {
   if (targetType === 'moment' && targetId) return `/moments#moment-${encodeURIComponent(targetId)}`;
   if (targetType === 'post' && targetId) return `/posts/${encodeURIComponent(targetId)}`;
-  if (targetType === 'photo' && targetId) return `/photowall#photo-${encodeURIComponent(targetId)}`;
+  if (targetType === 'photo' && targetId) return `/moments#photo-${encodeURIComponent(targetId)}`;
   return '/comments';
 }
 

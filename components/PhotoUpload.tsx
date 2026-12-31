@@ -1,9 +1,9 @@
 'use client';
 
 import { useRef, useState, type FormEvent } from 'react';
-import { preparePhoto } from '../../lib/preparePhoto';
+import { preparePhoto } from '../lib/preparePhoto';
 
-export type WallPhoto = { id: string; url: string; caption: string; thumbhash?: string };
+export type WallPhoto = { id: string; url: string; caption: string; thumbhash?: string; createdAt?: number };
 
 const field = 'mt-2 block w-full rounded-xl border border-slate-200 bg-white/80 px-3 py-2 text-sm dark:border-white/10 dark:bg-slate-900/70';
 

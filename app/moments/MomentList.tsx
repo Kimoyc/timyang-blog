@@ -4,6 +4,8 @@ import { useState, useMemo, type FormEvent } from 'react';
 import { motion, AnimatePresence, LayoutGroup } from 'framer-motion';
 import { MapPin, Clock, Sparkles, Search, ArrowDownAZ, ArrowUpZA, ChevronLeft, ChevronRight, Ghost } from 'lucide-react';
 import TargetEngagement from '../../components/TargetEngagement';
+import PhotoUpload, { type WallPhoto } from '../../components/PhotoUpload';
+import WallPhotoImage from '../../components/WallPhotoImage';
 
 function timeAgo(dateStr: string) {
   const date = new Date(dateStr);
@@ -18,11 +20,12 @@ function timeAgo(dateStr: string) {
 type PublishedMoment = { id: string; date: string; content: string; location: string };
 const publishField = 'mt-2 w-full rounded-xl border border-slate-200 bg-white/85 px-3 py-2 focus-visible:outline-2 focus-visible:outline-indigo-500 dark:border-white/10 dark:bg-slate-900/80';
 
-export default function MomentList({ moments, authorName, avatarUrl }: any) {
+export default function MomentList({ moments, photos = [], authorName, avatarUrl }: any) {
   const [searchQuery, setSearchQuery] = useState('');
   const [sortOrder, setSortOrder] = useState<'desc' | 'asc'>('desc');
   const [lightbox, setLightbox] = useState<{ images: string[], index: number } | null>(null);
   const [published, setPublished] = useState<PublishedMoment[]>([]);
+  const [wallPhotos, setWallPhotos] = useState<WallPhoto[]>(photos ?? []);
   const [editing, setEditing] = useState(false);
   const [sending, setSending] = useState(false);
   const [publishStatus, setPublishStatus] = useState('');
@@ -110,6 +113,20 @@ export default function MomentList({ moments, authorName, avatarUrl }: any) {
     });
     return result;
   }, [moments, published, deletedIds, searchQuery, sortOrder]);
+
+  const processedPhotos = useMemo(() => {
+    let result = [...wallPhotos];
+    if (searchQuery.trim()) {
+      const query = searchQuery.trim().toLowerCase();
+      result = result.filter((photo) => (photo.caption || '').toLowerCase().includes(query));
+    }
+    result.sort((a, b) => {
+      const timeA = Number(a.createdAt) || 0;
+      const timeB = Number(b.createdAt) || 0;
+      return sortOrder === 'desc' ? timeB - timeA : timeA - timeB;
+    });
+    return result;
+  }, [wallPhotos, searchQuery, sortOrder]);
 
   const nextImg = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -231,7 +248,7 @@ export default function MomentList({ moments, authorName, avatarUrl }: any) {
       <div className="mb-8 md:mb-14 text-center relative">
         <motion.h1 initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} className="text-3xl md:text-5xl font-black text-slate-900 dark:text-white mb-2 md:mb-4 tracking-tighter">生活动态</motion.h1>
         <p className="text-xs md:text-sm text-slate-500 dark:text-slate-400 font-medium italic opacity-80 flex items-center justify-center gap-1.5 md:gap-2">
-          <Sparkles size={12} className="md:w-3.5 md:h-3.5 text-indigo-500" /> “ 在代码之外捕捉瞬间的温度 ”
+          <Sparkles size={12} className="md:w-3.5 md:h-3.5 text-indigo-500" /> “ 说说与照片，记录生活里的每个瞬间 ”
         </p>
       </div>
 
@@ -267,7 +284,7 @@ export default function MomentList({ moments, authorName, avatarUrl }: any) {
         {publishStatus && <p role="status" className="rounded-xl bg-white/75 px-4 py-2 text-sm text-slate-700 dark:bg-slate-800/75 dark:text-slate-200">{publishStatus}</p>}
         <div className="relative w-full max-w-lg group px-2 md:px-0">
           <Search className="w-5 h-5 md:w-6 md:h-6 absolute left-6 md:left-5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-indigo-500 transition-colors z-20 pointer-events-none" />
-          <input type="text" placeholder="搜寻被遗忘的记忆..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="w-full bg-white/40 dark:bg-slate-800/40 backdrop-blur-xl border border-white/40 dark:border-white/5 rounded-xl md:rounded-2xl px-5 md:px-6 py-3 md:py-4 pl-12 md:pl-14 text-sm md:text-base text-slate-800 dark:text-white shadow-lg md:shadow-2xl focus:outline-none focus:ring-2 focus:ring-indigo-500/50 transition-all font-medium relative z-10" />
+          <input type="text" placeholder="搜寻说说或照片..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="w-full bg-white/40 dark:bg-slate-800/40 backdrop-blur-xl border border-white/40 dark:border-white/5 rounded-xl md:rounded-2xl px-5 md:px-6 py-3 md:py-4 pl-12 md:pl-14 text-sm md:text-base text-slate-800 dark:text-white shadow-lg md:shadow-2xl focus:outline-none focus:ring-2 focus:ring-indigo-500/50 transition-all font-medium relative z-10" />
         </div>
 
         <div className="flex bg-white/50 dark:bg-slate-800/50 p-1 md:p-1.5 rounded-xl md:rounded-2xl border border-white/50 dark:border-white/10 shadow-sm relative z-10">
@@ -280,9 +297,15 @@ export default function MomentList({ moments, authorName, avatarUrl }: any) {
         </div>
       </div>
 
+      <PhotoUpload onPublish={(photo) => {
+        setWallPhotos((previous) => [photo, ...previous.filter((item) => item.id !== photo.id)]);
+        setSearchQuery('');
+        setSortOrder('desc');
+      }} />
+
       <LayoutGroup>
-        {processedMoments.length > 0 ? (
-          <div className="flex flex-col md:flex-row gap-5 md:gap-8 pb-32 w-full items-start">
+        {processedMoments.length > 0 && (
+          <div className={`flex flex-col md:flex-row gap-5 md:gap-8 w-full items-start ${processedPhotos.length > 0 ? '' : 'pb-32'}`}>
             <div className="flex-1 flex flex-col gap-5 md:gap-8 w-full min-w-0">
               <AnimatePresence mode='popLayout'>
                 {processedMoments.filter((_, i) => i % 2 === 0).map(moment => renderMomentCard(moment))}
@@ -294,7 +317,30 @@ export default function MomentList({ moments, authorName, avatarUrl }: any) {
               </AnimatePresence>
             </div>
           </div>
-        ) : (
+        )}
+
+        {processedPhotos.length > 0 && (
+          <section id="photos" className={`${processedMoments.length > 0 ? 'mt-10' : ''} scroll-mt-28 pb-32`} aria-label="照片墙">
+            <div className="mb-5 flex items-center gap-2 md:mb-6">
+              <span className="h-6 w-2 rounded-full bg-pink-500"></span>
+              <h2 className="text-xl font-black tracking-wider text-slate-900 dark:text-white md:text-2xl">照片墙</h2>
+              <span className="text-xs font-bold text-slate-400">（{processedPhotos.length} 张）</span>
+            </div>
+            <div className="columns-1 gap-5 space-y-5 sm:columns-2 lg:columns-3">
+              {processedPhotos.map((photo) => (
+                <div key={photo.id} id={`photo-${photo.id}`} className="break-inside-avoid overflow-hidden rounded-2xl border border-white/40 bg-white/65 text-left shadow-lg backdrop-blur-md scroll-mt-28 dark:border-white/10 dark:bg-slate-800/70">
+                  <button type="button" onClick={() => setLightbox({ images: [photo.url], index: 0 })} className="block w-full cursor-zoom-in text-left">
+                    <WallPhotoImage photo={photo} />
+                    {photo.caption && <p className="whitespace-pre-wrap break-words px-4 py-3 text-sm text-slate-800 dark:text-slate-200">{photo.caption}</p>}
+                  </button>
+                  <TargetEngagement targetType="photo" targetId={photo.id} targetTitle={photo.caption} className="mx-4 mb-3" />
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {processedMoments.length === 0 && processedPhotos.length === 0 && (
           <div className="flex-1 flex flex-col items-center justify-center py-12 md:py-24 min-h-[300px] md:min-h-[450px]">
             <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="flex flex-col items-center text-center px-6 md:px-10 py-12 md:py-20 bg-white/40 dark:bg-slate-800/30 backdrop-blur-3xl rounded-[32px] md:rounded-[50px] border border-white/30 dark:border-white/10 shadow-[0_32px_64px_-16px_rgba(0,0,0,0.1)] max-w-lg w-full mx-auto">
               <div className="w-16 h-16 md:w-24 md:h-24 bg-indigo-500/10 rounded-2xl md:rounded-3xl flex items-center justify-center mb-6 md:mb-8 relative">

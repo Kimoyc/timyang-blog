@@ -1,16 +1,11 @@
 import { editorPinPattern, getBindings, verifyEditorPin } from '../../../lib/momentsStore';
+import { legacyThumbhashes } from '../../../lib/photosStore';
 
-type PhotoRow = { id: string; caption: string; thumbhash?: string | null };
+type PhotoRow = { id: string; caption: string; thumbhash?: string | null; createdAt?: number | null };
 const maxPhotoBytes = 1_000_000;
 const photoId = /^[a-f0-9-]{36}$/;
 const thumbhashPattern = /^[A-Za-z0-9+/]+={0,2}$/;
 const unavailable = () => Response.json({ error: '照片墙暂不可用，请稍后重试。' }, { status: 503 });
-// Photos uploaded before ThumbHash support keep a stable placeholder without rewriting their D1 rows.
-const legacyThumbhashes: Record<string, string> = {
-  '4ada4c0a-1591-408e-9c83-0334b52c01ce': 'F9YNJIZrZZhwd4dlmYhbX6j2lg==',
-  'df28d73b-b4d2-4cd2-83fb-906c9785c3a8': 'GggGDYAc/XVzVni0O/Voay9S9zWW',
-};
-
 async function withPhotos<T>(db: NonNullable<Awaited<ReturnType<typeof getBindings>>['COMMENTS_DB']>, query: () => Promise<T>) {
   try {
     return await query();
@@ -30,8 +25,8 @@ async function withPhotos<T>(db: NonNullable<Awaited<ReturnType<typeof getBindin
   }
 }
 
-function toPhoto({ id, caption, thumbhash }: PhotoRow) {
-  return { id, caption, url: `/api/photos?id=${id}`, thumbhash: thumbhash || legacyThumbhashes[id] || '' };
+function toPhoto({ id, caption, thumbhash, createdAt }: PhotoRow) {
+  return { id, caption, url: `/api/photos?id=${id}`, thumbhash: thumbhash || legacyThumbhashes[id] || '', createdAt: Number(createdAt) || 0 };
 }
 
 export async function GET(request: Request) {
@@ -54,7 +49,7 @@ export async function GET(request: Request) {
       });
     }
     const { results } = await withPhotos(db, () => db.prepare(
-      'SELECT id, caption, thumbhash FROM wall_photos ORDER BY created_at DESC, id DESC',
+      'SELECT id, caption, thumbhash, created_at AS createdAt FROM wall_photos ORDER BY created_at DESC, id DESC',
     ).all<PhotoRow>());
     return Response.json({ photos: results.map(toPhoto) }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {
@@ -108,10 +103,11 @@ export async function POST(request: Request) {
     const rejection = await verifyEditorPin(db, pin, editorPin);
     if (rejection) return rejection;
     const id = crypto.randomUUID();
+    const createdAt = Date.now();
     await withPhotos(db, () => db.prepare(
       'INSERT INTO wall_photos (id, caption, thumbhash, image, created_at) VALUES (?, ?, ?, ?, ?) RETURNING id',
-    ).bind(id, caption, thumbhash, buffer.buffer.slice(0, size), Date.now()).first());
-    return Response.json({ photo: toPhoto({ id, caption, thumbhash }) }, { status: 201 });
+    ).bind(id, caption, thumbhash, buffer.buffer.slice(0, size), createdAt).first());
+    return Response.json({ photo: toPhoto({ id, caption, thumbhash, createdAt }) }, { status: 201 });
   } catch (error) {
     console.error('Unable to save wall photo', error);
     return unavailable();

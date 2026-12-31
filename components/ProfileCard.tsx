@@ -45,7 +45,7 @@ export default function ProfileCard({ postCount, momentCount, photoCount }: { po
           <div className="w-px h-8 md:h-10 bg-slate-300/50 dark:bg-slate-700 hidden md:block"></div>
           <StatItem href="/moments" count={momentCount} label="说说" color="text-purple-600 dark:text-purple-400" />
           <div className="w-px h-8 md:h-10 bg-slate-300/50 dark:bg-slate-700 hidden md:block"></div>
-          <StatItem href="/photowall" count={photoCount} label="照片" color="text-pink-600 dark:text-pink-400" />
+          <StatItem href="/moments#photos" count={photoCount} label="照片" color="text-pink-600 dark:text-pink-400" />
         </div>
 
         <div className="flex gap-2 md:gap-3 flex-wrap justify-center md:justify-end w-full md:w-auto" onClick={(e) => e.stopPropagation()}>

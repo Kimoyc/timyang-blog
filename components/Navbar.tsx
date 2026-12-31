@@ -72,7 +72,6 @@ export default function Navbar() {
     { name: '首页', href: '/' },
     { name: '动态', href: '/comments' },
     { name: '说说', href: '/moments' },
-    { name: '照片墙', href: '/photowall' },
     { name: '文章', href: '/articles' },
     { name: '项目', href: '/projects' },
     { name: '音乐', href: '/music' },

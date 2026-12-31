@@ -18,6 +18,8 @@ const nextConfig: NextConfig = {
     return [
       { source: '/timeline', destination: '/articles', permanent: true },
       { source: '/timeline/:path*', destination: '/articles/:path*', permanent: true },
+      { source: '/photowall', destination: '/moments', permanent: true },
+      { source: '/photowall/:path*', destination: '/moments', permanent: true },
     ];
   },
 };
