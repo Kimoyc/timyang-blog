@@ -3,7 +3,7 @@ import { timingSafeEqual } from 'node:crypto';
 
 export type Moment = { id: string; date: string; content: string; location: string };
 type Statement = {
-  bind(...values: (string | number | ArrayBuffer)[]): Statement;
+  bind(...values: (string | number | ArrayBuffer | null)[]): Statement;
   first<T>(): Promise<T | null>;
   all<T>(): Promise<{ results: T[] }>;
 };

@@ -3,8 +3,14 @@
 import { useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { articleLength } from '../../lib/articleLength';
+import { preparePhoto } from '../../lib/preparePhoto';
 
-export default function ArticleEditor({ slug, source = '' }: { slug?: string; source?: string }) {
+export default function ArticleEditor({ slug, source = '', initialTags = [], currentCover }: {
+  slug?: string;
+  source?: string;
+  initialTags?: string[];
+  currentCover?: string;
+}) {
   const router = useRouter();
   const [mode, setMode] = useState<'write' | 'delete' | null>(null);
   const [content, setContent] = useState(source);
@@ -17,18 +23,32 @@ export default function ArticleEditor({ slug, source = '' }: { slug?: string; so
     const deleting = mode === 'delete';
     if (sending || (!deleting && count <= 100)) return;
     const form = event.currentTarget;
-    const title = String(new FormData(form).get('title') ?? '');
+    const data = new FormData(form);
+    const title = String(data.get('title') ?? '');
+    const tags = String(data.get('tags') ?? '').split(/[,，、]/).map((tag) => tag.trim()).filter(Boolean);
     const field = form.elements.namedItem('pin') as HTMLInputElement;
     const pin = field.value;
     field.value = '';
     setSending(true);
     setStatus('');
     try {
+      const file = data.get('cover');
+      let cover: string | undefined;
+      if (!deleting && file instanceof File && file.size) {
+        if (file.size > 20_000_000) throw new Error('请选择一张不超过 20 MB 的封面。');
+        const jpeg = await preparePhoto(file);
+        cover = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result).split(',')[1]);
+          reader.onerror = () => reject(new Error('封面读取失败，请重试。'));
+          reader.readAsDataURL(jpeg);
+        });
+      }
       const query = slug ? new URLSearchParams({ slug }) : new URLSearchParams({ title });
       const response = await fetch(`/api/articles?${query}`, {
         method: deleting ? 'DELETE' : slug ? 'PATCH' : 'POST',
-        headers: { 'Content-Type': 'text/plain; charset=utf-8', 'X-Editor-Pin': pin },
-        body: deleting ? undefined : content,
+        headers: { 'Content-Type': 'application/json', 'X-Editor-Pin': pin },
+        body: deleting ? undefined : JSON.stringify({ content, tags, cover }),
       });
       const result = await response.json();
       if (!response.ok || !result.slug) throw new Error(result.error || '发布失败，请重试。');
@@ -64,6 +84,16 @@ export default function ArticleEditor({ slug, source = '' }: { slug?: string; so
             <input name="title" required maxLength={120} className="mt-2 block w-full rounded-xl bg-white/80 p-3 dark:bg-slate-950/60" />
           </label>}
           {mode === 'write' ? <>
+            <label className="block font-semibold">
+              封面图片（可选）
+              {currentCover && <img src={currentCover} alt="当前文章封面" className="mt-2 h-20 w-32 rounded-lg object-cover" />}
+              <input type="file" name="cover" accept="image/jpeg,image/png,image/webp,image/avif" className="mt-2 block w-full rounded-xl bg-white/80 p-3 dark:bg-slate-950/60" />
+            </label>
+            <label className="block font-semibold">
+              标签
+              <input name="tags" defaultValue={initialTags.join('，')} placeholder="日常，随笔" maxLength={168} className="mt-2 block w-full rounded-xl bg-white/80 p-3 dark:bg-slate-950/60" />
+              <span className="mt-1 block text-xs font-normal">用逗号分隔，最多 8 个。</span>
+            </label>
             <label className="block font-semibold">
             正文（Markdown）
             <textarea value={content} onChange={(event) => setContent(event.target.value)} rows={14} className="mt-2 block w-full rounded-xl bg-white/80 p-3 font-mono dark:bg-slate-950/60" />

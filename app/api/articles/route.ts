@@ -21,21 +21,46 @@ async function mutateArticle(request: Request, action: 'publish' | 'edit' | 'del
   const decoder = new TextDecoder();
   let size = 0;
   let content = '';
+  let tags: string[] | undefined;
+  let cover: string | null = null;
+  const structured = request.headers.get('content-type')?.split(';')[0] === 'application/json';
   const reader = action === 'delete' ? undefined : request.body?.getReader();
   try {
     while (reader) {
       const { value, done } = await reader.read();
       if (done) break;
       size += value.byteLength;
-      if (size > 256_000) {
+      if (size > (structured ? 1_750_000 : 256_000)) {
         await reader.cancel();
-        return Response.json({ error: '正文超过 256 KB。' }, { status: 413 });
+        return Response.json({ error: '正文或封面超出上传大小限制。' }, { status: 413 });
       }
       content += decoder.decode(value, { stream: true });
     }
     content += decoder.decode();
+    if (structured && action !== 'delete') {
+      const input = JSON.parse(content);
+      if (typeof input?.content !== 'string' || !Array.isArray(input.tags)
+          || input.tags.length > 8 || input.tags.some((tag: unknown) => typeof tag !== 'string' || tag.trim().length > 20)) {
+        return Response.json({ error: '最多添加 8 个标签，每个最多 20 字。' }, { status: 400 });
+      }
+      content = input.content;
+      tags = [...new Set<string>(input.tags.map((tag: string) => tag.trim()).filter(Boolean))];
+      if (input.cover != null) {
+        if (typeof input.cover !== 'string' || input.cover.length > 1_333_336 || !/^[A-Za-z0-9+/]+={0,2}$/.test(input.cover)) {
+          return Response.json({ error: '封面格式无效或超过 1 MB。' }, { status: 400 });
+        }
+        const image = Buffer.from(input.cover, 'base64');
+        if (image.length < 4 || image.length > 1_000_000 || image.readUInt16BE(0) !== 0xffd8 || image.readUInt16BE(image.length - 2) !== 0xffd9) {
+          return Response.json({ error: '封面格式无效或超过 1 MB。' }, { status: 400 });
+        }
+        cover = input.cover;
+      }
+    }
   } catch {
     return Response.json({ error: '正文上传中断，请重试。' }, { status: 400 });
+  }
+  if (Buffer.byteLength(content) > 256_000) {
+    return Response.json({ error: '正文超过 256 KB。' }, { status: 413 });
   }
   if (action !== 'delete' && articleLength(content) <= 100) {
     return Response.json({ error: '正文必须超过 100 字，空白不计。' }, { status: 400 });
@@ -44,8 +69,18 @@ async function mutateArticle(request: Request, action: 'publish' | 'edit' | 'del
   try {
     const { COMMENTS_DB: db, editorPin } = await getBindings();
     if (!db) return Response.json({ error: '文章编辑服务暂不可用。' }, { status: 503 });
+    const database = db;
     const rejection = await verifyEditorPin(db, request.headers.get('x-editor-pin') ?? '', editorPin);
     if (rejection) return rejection;
+    function save(statement: ReturnType<typeof database.prepare>, targetSlug: string) {
+      if (!tags) return statement.first();
+      return withPublishedArticles(database, () => database.batch([
+        statement,
+        database.prepare(`INSERT INTO article_metadata (slug, tags, cover) VALUES (?, ?, ?)
+          ON CONFLICT(slug) DO UPDATE SET tags = excluded.tags, cover = COALESCE(excluded.cover, article_metadata.cover)`)
+          .bind(targetSlug, JSON.stringify(tags), cover),
+      ]));
+    }
     if (action !== 'publish') {
       const removed = await withPublishedArticles(db, () => db.prepare(
         'SELECT slug FROM removed_articles WHERE slug = ?',
@@ -57,18 +92,21 @@ async function mutateArticle(request: Request, action: 'publish' | 'edit' | 'del
       if (action === 'delete') {
         await db.prepare('INSERT OR IGNORE INTO removed_articles (slug) VALUES (?) RETURNING slug').bind(slug).first();
       } else if (isFile) {
-        await withArticleEdits(db, () => db.prepare(
+        const statement = db.prepare(
           'INSERT INTO article_edits (slug, content) VALUES (?, ?) ON CONFLICT(slug) DO UPDATE SET content = excluded.content RETURNING slug',
-        ).bind(slug, content).first());
+        ).bind(slug, content);
+        await withArticleEdits(db, () => save(statement, slug));
       } else {
-        await db.prepare('UPDATE published_articles SET content = ? WHERE slug = ? RETURNING slug').bind(content, slug).first();
+        const statement = db.prepare('UPDATE published_articles SET content = ? WHERE slug = ? RETURNING slug').bind(content, slug);
+        await save(statement, slug);
       }
       return Response.json({ slug });
     }
     const newSlug = `article-${crypto.randomUUID()}`;
-    await withPublishedArticles(db, () => db.prepare(
+    const statement = db.prepare(
       'INSERT INTO published_articles (slug, title, content, date) VALUES (?, ?, ?, ?) RETURNING slug',
-    ).bind(newSlug, title, content, new Date().toISOString()).first());
+    ).bind(newSlug, title, content, new Date().toISOString());
+    await withPublishedArticles(db, () => save(statement, newSlug));
     return Response.json({ slug: newSlug }, { status: 201 });
   } catch (error) {
     console.error('Unable to save article edit', error);
@@ -79,3 +117,22 @@ async function mutateArticle(request: Request, action: 'publish' | 'edit' | 'del
 export function POST(request: Request) { return mutateArticle(request, 'publish'); }
 export function PATCH(request: Request) { return mutateArticle(request, 'edit'); }
 export function DELETE(request: Request) { return mutateArticle(request, 'delete'); }
+
+export async function GET(request: Request) {
+  const slug = new URL(request.url).searchParams.get('cover');
+  if (!slug) return new Response(null, { status: 404 });
+  try {
+    const { COMMENTS_DB: db } = await getBindings();
+    if (!db) return new Response(null, { status: 503 });
+    const row = await withPublishedArticles(db, () => db.prepare(
+      'SELECT cover FROM article_metadata WHERE slug = ? AND slug NOT IN (SELECT slug FROM removed_articles)',
+    ).bind(slug).first<{ cover: string | null }>());
+    if (!row?.cover) return new Response(null, { status: 404 });
+    return new Response(Uint8Array.from(Buffer.from(row.cover, 'base64')), {
+      headers: { 'Content-Type': 'image/jpeg', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store' },
+    });
+  } catch (error) {
+    console.error('Unable to read article cover', error);
+    return new Response(null, { status: 503 });
+  }
+}

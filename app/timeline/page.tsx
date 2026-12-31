@@ -53,13 +53,18 @@ export default async function Timeline() {
   }
 
   try {
-    const { published, removed } = await getPublishedArticles();
+    const { published, removed, metadata } = await getPublishedArticles();
     posts = posts.filter(({ slug }) => !removed.has(slug));
     for (const article of published) {
       posts.push({
         ...article, description: '', tags: ['未分类'], cover: siteConfig.defaultPostCover,
       });
     }
+    posts = posts.map((post) => {
+      const extra = metadata.get(post.slug);
+      if (!extra) return post;
+      return { ...post, cover: extra.cover ?? post.cover, tags: extra.tags.length ? extra.tags : ['未分类'] };
+    });
     posts.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime() || b.slug.localeCompare(a.slug));
   } catch (error) {
     console.error('读取在线发布文章失败', error);

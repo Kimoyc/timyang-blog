@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { connection } from 'next/server';
 import { notFound } from 'next/navigation';
 import { getBindings } from '../../../lib/momentsStore';
-import { withArticleEdits, withPublishedArticles, type PublishedArticle } from '../../../lib/articleEdits';
+import { articleMetadata, withArticleEdits, withPublishedArticles, type PublishedArticle, type ArticleMetadata } from '../../../lib/articleEdits';
 import ArticleEditor from '../../timeline/ArticleEditor';
 
 
@@ -63,6 +63,7 @@ async function getPostData(slug: string) {
   const isFile = typeof fileContents === 'string';
   let { data, content } = matter(isFile ? fileContents : '');
   let removed = new Set<string>();
+  let metadata: ArticleMetadata | undefined;
   try {
     const { COMMENTS_DB: db } = await getBindings();
     if (db) {
@@ -70,6 +71,12 @@ async function getPostData(slug: string) {
         'SELECT slug FROM removed_articles',
       ).all<{ slug: string }>());
       removed = new Set(results.map((row) => row.slug));
+      if (!removed.has(slug)) {
+        const row = await withPublishedArticles(db, () => db.prepare(
+          'SELECT slug, tags, cover IS NOT NULL AS hasCover FROM article_metadata WHERE slug = ?',
+        ).bind(slug).first<Parameters<typeof articleMetadata>[0]>());
+        if (row) metadata = articleMetadata(row);
+      }
     }
     if (db && isFile && !removed.has(slug)) {
       const edit = await withArticleEdits(db, () => db.prepare(
@@ -128,8 +135,8 @@ async function getPostData(slug: string) {
     toc: extractToc(content),
     title: data.title,
     date: data.date,
-    tags: data.tags && Array.isArray(data.tags) ? data.tags : [],
-    cover: data.cover || siteConfig.defaultPostCover
+    tags: metadata?.tags ?? (Array.isArray(data.tags) ? data.tags : []),
+    cover: metadata?.cover || data.cover || siteConfig.defaultPostCover
   };
 }
 
@@ -300,7 +307,7 @@ export default async function Post({ params }: { params: Promise<{ slug: string 
                 />
               </div>
               <footer className="mt-8 border-t border-slate-300/50 pt-5 dark:border-slate-700">
-                <ArticleEditor slug={postData.slug} source={postData.source} />
+                <ArticleEditor slug={postData.slug} source={postData.source} initialTags={postData.tags} currentCover={postData.cover} />
               </footer>
 
             </div>

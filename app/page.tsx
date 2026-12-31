@@ -66,7 +66,7 @@ export default async function Home() {
     }
   } catch (e) {}
   try {
-    const { published, removed } = await getPublishedArticles();
+    const { published, removed, metadata } = await getPublishedArticles();
     allPosts = allPosts.filter(({ slug }) => !removed.has(slug));
     allPosts.push(...published.map((article) => ({
       ...article,
@@ -75,6 +75,10 @@ export default async function Home() {
       cover: siteConfig.defaultPostCover,
       formattedDate: formatUpdateTime(article.date),
     })));
+    allPosts = allPosts.map((post) => {
+      const cover = metadata.get(post.slug)?.cover;
+      return cover ? { ...post, cover } : post;
+    });
     allPosts.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime() || b.slug.localeCompare(a.slug));
   } catch (error) {
     console.error('读取在线发布文章失败', error);
