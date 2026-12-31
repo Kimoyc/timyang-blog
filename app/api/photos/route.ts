@@ -7,8 +7,8 @@ const thumbhashPattern = /^[A-Za-z0-9+/]+={0,2}$/;
 const unavailable = () => Response.json({ error: '照片墙暂不可用，请稍后重试。' }, { status: 503 });
 // Photos uploaded before ThumbHash support keep a stable placeholder without rewriting their D1 rows.
 const legacyThumbhashes: Record<string, string> = {
-  '4ada4c0a-1591-408e-9c83-0334b52c01ce': 'F9aNI4YPW2Vwd2VbX6j2hjMzgIiACAg=',
-  'df28d73b-b4d2-4cd2-83fb-906c9785c3a8': 'GgiGC4APDP1xRrMvUvc1liIigIiACAg=',
+  '4ada4c0a-1591-408e-9c83-0334b52c01ce': 'F9YNJIZrZZhwd4dlmYhbX6j2lg==',
+  'df28d73b-b4d2-4cd2-83fb-906c9785c3a8': 'GggGDYAc/XVzVni0O/Voay9S9zWW',
 };
 
 async function withPhotos<T>(db: NonNullable<Awaited<ReturnType<typeof getBindings>>['COMMENTS_DB']>, query: () => Promise<T>) {
