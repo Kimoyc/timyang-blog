@@ -215,10 +215,6 @@ export default function MomentList({ moments, authorName, avatarUrl }: any) {
             <textarea className={publishField} name="content" required rows={5} maxLength={2000} />
           </label>
           <label className="mt-4 block font-semibold">
-            地点（可选）
-            <input className={publishField} name="location" maxLength={80} />
-          </label>
-          <label className="mt-4 block font-semibold">
             发布密码
             <input className={publishField} name="pin" type="password" inputMode="numeric" autoComplete="off" required pattern="[0-9]{6}" maxLength={6} placeholder="6 位数字" />
           </label>
