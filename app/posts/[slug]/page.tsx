@@ -6,7 +6,7 @@ import { connection } from 'next/server';
 import { notFound } from 'next/navigation';
 import { getBindings } from '../../../lib/momentsStore';
 import { articleMetadata, withArticleEdits, withPublishedArticles, type PublishedArticle, type ArticleMetadata } from '../../../lib/articleEdits';
-import ArticleEditor from '../../timeline/ArticleEditor';
+import ArticleEditor from '../../articles/ArticleEditor';
 
 
 // 引入高亮主题

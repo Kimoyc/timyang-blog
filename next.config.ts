@@ -14,6 +14,12 @@ const nextConfig: NextConfig = {
   typescript: {
     ignoreBuildErrors: true, // 忽略 TS 错误，方便快速部署
   },
+  async redirects() {
+    return [
+      { source: '/timeline', destination: '/articles', permanent: true },
+      { source: '/timeline/:path*', destination: '/articles/:path*', permanent: true },
+    ];
+  },
 };
 
 export default nextConfig;

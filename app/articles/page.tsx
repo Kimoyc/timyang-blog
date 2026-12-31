@@ -14,7 +14,7 @@ export const metadata = {
   title: "文章 | " + siteConfig.title,
 };
 
-export default async function Timeline() {
+export default async function ArticlesPage() {
   await connection();
   const postsDirectory = path.join(process.cwd(), 'posts');
   let posts: any[] = [];

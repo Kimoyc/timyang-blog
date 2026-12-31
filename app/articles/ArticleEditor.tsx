@@ -36,12 +36,12 @@ export default function ArticleEditor({ slug, source = '', initialTags = [], cur
       let cover: string | undefined;
       if (!deleting && file instanceof File && file.size) {
         if (file.size > 20_000_000) throw new Error('请选择一张不超过 20 MB 的封面。');
-        const jpeg = await preparePhoto(file);
+        const { blob } = await preparePhoto(file);
         cover = await new Promise<string>((resolve, reject) => {
           const reader = new FileReader();
           reader.onload = () => resolve(String(reader.result).split(',')[1]);
           reader.onerror = () => reject(new Error('封面读取失败，请重试。'));
-          reader.readAsDataURL(jpeg);
+          reader.readAsDataURL(blob);
         });
       }
       const query = slug ? new URLSearchParams({ slug }) : new URLSearchParams({ title });
@@ -54,7 +54,7 @@ export default function ArticleEditor({ slug, source = '', initialTags = [], cur
       if (!response.ok || !result.slug) throw new Error(result.error || '发布失败，请重试。');
       setMode(null);
       if (deleting) {
-        router.replace('/timeline');
+        router.replace('/articles');
         router.refresh();
       } else if (slug) {
         setStatus('文章已保存。');
