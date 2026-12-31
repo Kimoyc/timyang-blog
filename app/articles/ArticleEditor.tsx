@@ -5,15 +5,16 @@ import { useRouter } from 'next/navigation';
 import { articleLength } from '../../lib/articleLength';
 import { preparePhoto } from '../../lib/preparePhoto';
 
-export default function ArticleEditor({ slug, source = '', initialTags = [], initialDescription = '', currentCover }: {
+export default function ArticleEditor({ slug, source = '', initialTags = [], initialDescription = '', currentCover, pinned = false }: {
   slug?: string;
   source?: string;
   initialTags?: string[];
   initialDescription?: string;
   currentCover?: string;
+  pinned?: boolean;
 }) {
   const router = useRouter();
-  const [mode, setMode] = useState<'write' | 'delete' | null>(null);
+  const [mode, setMode] = useState<'write' | 'delete' | 'pin' | null>(null);
   const [content, setContent] = useState(source);
   const [sending, setSending] = useState(false);
   const [status, setStatus] = useState('');
@@ -22,7 +23,9 @@ export default function ArticleEditor({ slug, source = '', initialTags = [], ini
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const deleting = mode === 'delete';
-    if (sending || (!deleting && count <= 100)) return;
+    const changingPin = mode === 'pin';
+    const writing = mode === 'write';
+    if (sending || (writing && count <= 100)) return;
     const form = event.currentTarget;
     const data = new FormData(form);
     const title = String(data.get('title') ?? '');
@@ -36,7 +39,7 @@ export default function ArticleEditor({ slug, source = '', initialTags = [], ini
     try {
       const file = data.get('cover');
       let cover: string | undefined;
-      if (!deleting && file instanceof File && file.size) {
+      if (writing && file instanceof File && file.size) {
         if (file.size > 20_000_000) throw new Error('请选择一张不超过 20 MB 的封面。');
         const { blob } = await preparePhoto(file);
         cover = await new Promise<string>((resolve, reject) => {
@@ -47,10 +50,11 @@ export default function ArticleEditor({ slug, source = '', initialTags = [], ini
         });
       }
       const query = slug ? new URLSearchParams({ slug }) : new URLSearchParams({ title });
+      if (changingPin) query.set('pinned', String(!pinned));
       const response = await fetch(`/api/articles?${query}`, {
-        method: deleting ? 'DELETE' : slug ? 'PATCH' : 'POST',
+        method: changingPin ? 'PUT' : deleting ? 'DELETE' : slug ? 'PATCH' : 'POST',
         headers: { 'Content-Type': 'application/json', 'X-Editor-Pin': pin },
-        body: deleting ? undefined : JSON.stringify({ content, tags, cover, description }),
+        body: writing ? JSON.stringify({ content, tags, cover, description }) : undefined,
       });
       const result = await response.json();
       if (!response.ok || !result.slug) throw new Error(result.error || '发布失败，请重试。');
@@ -59,7 +63,7 @@ export default function ArticleEditor({ slug, source = '', initialTags = [], ini
         router.replace('/articles');
         router.refresh();
       } else if (slug) {
-        setStatus('文章已保存。');
+        setStatus(changingPin ? (result.pinned ? '文章已置顶。' : '已取消置顶。') : '文章已保存。');
         router.refresh();
       } else {
         router.push(`/posts/${encodeURIComponent(result.slug)}`);
@@ -76,6 +80,9 @@ export default function ArticleEditor({ slug, source = '', initialTags = [], ini
       <button type="button" aria-expanded={mode === 'write'} disabled={sending} onClick={() => { setMode(mode === 'write' ? null : 'write'); setStatus(''); }} className="rounded-xl bg-indigo-500/10 px-3 py-2 font-semibold text-indigo-700 dark:text-indigo-300">
         {mode === 'write' ? '收起编辑器' : slug ? '编辑文章' : '写新文章'}
       </button>
+      {slug && <button type="button" aria-expanded={mode === 'pin'} disabled={sending} onClick={() => { setMode(mode === 'pin' ? null : 'pin'); setStatus(''); }} className="ml-2 rounded-xl bg-indigo-500/10 px-3 py-2 font-semibold text-indigo-700 dark:text-indigo-300">
+        {pinned ? '取消置顶' : '置顶文章'}
+      </button>}
       {slug && <button type="button" aria-expanded={mode === 'delete'} disabled={sending} onClick={() => { setMode(mode === 'delete' ? null : 'delete'); setStatus(''); }} className="ml-2 rounded-xl bg-rose-500/10 px-3 py-2 font-semibold text-rose-700 dark:text-rose-300">
         {mode === 'delete' ? '取消删除' : '删除文章'}
       </button>}
@@ -107,13 +114,13 @@ export default function ArticleEditor({ slug, source = '', initialTags = [], ini
             <textarea value={content} onChange={(event) => setContent(event.target.value)} rows={14} className="mt-2 block w-full rounded-xl bg-white/80 p-3 font-mono dark:bg-slate-950/60" />
             </label>
             <p>{count} 字，须超过 100 字（空白不计）</p>
-          </> : <p>确认删除后，这篇文章将从公开页面移除。</p>}
+          </> : mode === 'delete' && <p>确认删除后，这篇文章将从公开页面移除。</p>}
           <label className="block font-semibold">
             编辑密码
             <input name="pin" type="password" inputMode="numeric" autoComplete="off" required pattern="[0-9]{6}" maxLength={6} className="mt-2 block w-full max-w-xs rounded-xl bg-white/80 p-3 dark:bg-slate-950/60" />
           </label>
           <button type="submit" disabled={sending || (mode === 'write' && count <= 100)} className={`rounded-xl px-4 py-2 font-bold text-white disabled:opacity-50 ${mode === 'delete' ? 'bg-rose-700' : 'bg-indigo-600'}`}>
-            {sending ? '正在核验…' : mode === 'delete' ? '确认删除' : slug ? '核验并保存' : '核验并发布'}
+            {sending ? '正在核验…' : mode === 'pin' ? (pinned ? '确认取消置顶' : '确认置顶') : mode === 'delete' ? '确认删除' : slug ? '核验并保存' : '核验并发布'}
           </button>
         </form>
       )}

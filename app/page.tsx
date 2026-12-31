@@ -62,7 +62,7 @@ export default async function Home() {
     }
   } catch (e) {}
   try {
-    const { published, removed, metadata } = await getPublishedArticles();
+    const { published, removed, metadata, pinned } = await getPublishedArticles();
     allPosts = allPosts.filter(({ slug }) => !removed.has(slug));
     allPosts.push(...published.map((article) => ({
       ...article,
@@ -73,19 +73,18 @@ export default async function Home() {
     })));
     allPosts = allPosts.map((post) => {
       const extra = metadata.get(post.slug);
-      if (!extra) return post;
       return {
         ...post,
-        cover: extra.cover ?? post.cover,
-        description: extra.description || post.description || '',
-        tags: extra.tags.length ? extra.tags : (post.tags ?? []),
+        pinnedAt: pinned.get(post.slug),
+        cover: extra?.cover ?? post.cover,
+        description: extra?.description || post.description || '',
+        tags: extra?.tags.length ? extra.tags : (post.tags ?? []),
       };
     });
     allPosts.sort((a, b) => articleDateToTimestamp(b.date) - articleDateToTimestamp(a.date) || b.slug.localeCompare(a.slug));
   } catch (error) {
     console.error('读取在线发布文章失败', error);
   }
-  const latestPosts = allPosts.slice(0, 3);
 
   const [allMoments, wallPhotos] = await Promise.all([getSiteMoments(), getWallPhotos()]);
   const momentCount = allMoments.length;
@@ -134,7 +133,7 @@ export default async function Home() {
 
                 {/* 文章 */}
                 <div className="col-span-1 lg:col-span-8 flex flex-col min-h-[300px]">
-                  <LatestPostsList posts={latestPosts} />
+                  <LatestPostsList posts={allPosts} />
                 </div>
 
                 {/* 主题切换 */}

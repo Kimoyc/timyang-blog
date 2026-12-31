@@ -1,13 +1,14 @@
 "use client";
 
-import { useState, useMemo, type FormEvent } from 'react';
+import { useState, useMemo, useEffect, useRef, type FormEvent } from 'react';
 import { motion, AnimatePresence, LayoutGroup } from 'framer-motion';
-import { MapPin, Clock, Sparkles, Search, ArrowDownAZ, ArrowUpZA, ChevronLeft, ChevronRight, Ghost } from 'lucide-react';
+import { MapPin, Clock, Sparkles, Search, ArrowDownAZ, ArrowUpZA, ChevronLeft, ChevronRight, Ghost, Plus, X } from 'lucide-react';
 import TargetEngagement from '../../components/TargetEngagement';
-import PhotoUpload, { type WallPhoto } from '../../components/PhotoUpload';
+import type { WallPhotoSummary } from '../../lib/photosStore';
 import WallPhotoImage from '../../components/WallPhotoImage';
 import { articleDateToTimestamp } from '../../lib/articleDate';
 import type { SiteMoment } from '../../lib/siteData';
+import { preparePhoto } from '../../lib/preparePhoto';
 
 function timeAgo(dateStr: string) {
   const date = new Date(dateStr);
@@ -19,20 +20,21 @@ function timeAgo(dateStr: string) {
   return `${date.getFullYear()}.${String(date.getMonth() + 1).padStart(2, '0')}.${String(date.getDate()).padStart(2, '0')}`;
 }
 
-type Moment = Omit<SiteMoment, 'images'> & { images?: string[] };
 const publishField = 'mt-2 w-full rounded-xl border border-slate-200 bg-white/85 px-3 py-2 focus-visible:outline-2 focus-visible:outline-indigo-500 dark:border-white/10 dark:bg-slate-900/80';
+const maxDraftImages = 9;
 
 export default function MomentList({ moments, photos = [], authorName, avatarUrl }: {
   moments: SiteMoment[];
-  photos?: WallPhoto[];
+  photos?: WallPhotoSummary[];
   authorName: string;
   avatarUrl: string;
 }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [sortOrder, setSortOrder] = useState<'desc' | 'asc'>('desc');
   const [lightbox, setLightbox] = useState<{ images: string[], index: number } | null>(null);
-  const [published, setPublished] = useState<Moment[]>([]);
-  const [wallPhotos, setWallPhotos] = useState<WallPhoto[]>(photos ?? []);
+  const [published, setPublished] = useState<SiteMoment[]>([]);
+  const [draftImages, setDraftImages] = useState<{ file: File; url: string }[]>([]);
+  const previewUrls = useRef(new Set<string>());
   const [editing, setEditing] = useState(false);
   const [sending, setSending] = useState(false);
   const [publishStatus, setPublishStatus] = useState('');
@@ -40,7 +42,37 @@ export default function MomentList({ moments, photos = [], authorName, avatarUrl
   const [deletedIds, setDeletedIds] = useState<string[]>([]);
   const [deleteError, setDeleteError] = useState('');
 
-  async function deleteMoment(event: FormEvent<HTMLFormElement>, id: string) {
+  useEffect(() => {
+    const urls = previewUrls.current;
+    return () => { urls.forEach((url) => URL.revokeObjectURL(url)); };
+  }, []);
+
+  function addImages(files: File[]) {
+    if (!files.length) return;
+    if (draftImages.length + files.length > maxDraftImages) {
+      setPublishStatus('最多添加 9 张图片。');
+      return;
+    }
+    if (files.some((file) => file.size === 0 || file.size > 20_000_000)) {
+      setPublishStatus('请选择不超过 20 MB 的图片。');
+      return;
+    }
+    const entries = files.map((file) => {
+      const url = URL.createObjectURL(file);
+      previewUrls.current.add(url);
+      return { file, url };
+    });
+    setDraftImages([...draftImages, ...entries]);
+    setPublishStatus('');
+  }
+
+  function removeImage(url: string) {
+    URL.revokeObjectURL(url);
+    previewUrls.current.delete(url);
+    setDraftImages((images) => images.filter((image) => image.url !== url));
+  }
+
+  async function deleteEntry(event: FormEvent<HTMLFormElement>, id: string, kind: 'moment' | 'photo') {
     event.preventDefault();
     if (sending) return;
     const pinField = event.currentTarget.elements.namedItem('pin') as HTMLInputElement;
@@ -50,7 +82,10 @@ export default function MomentList({ moments, photos = [], authorName, avatarUrl
     setDeleteError('');
     setPublishStatus('');
     try {
-      const response = await fetch('/api/moments', {
+      const response = kind === 'photo' ? await fetch(`/api/photos?id=${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+        headers: { 'X-Editor-Pin': pin },
+      }) : await fetch('/api/moments', {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id, pin }),
@@ -62,7 +97,7 @@ export default function MomentList({ moments, photos = [], authorName, avatarUrl
       }
       setDeletedIds((previous) => [...previous, id]);
       setDeletingId(null);
-      setPublishStatus('说说已删除。');
+      setPublishStatus(kind === 'photo' ? '照片已删除。' : '说说已删除。');
     } catch {
       setDeleteError('删除失败，请稍后重试。');
     } finally {
@@ -75,15 +110,22 @@ export default function MomentList({ moments, photos = [], authorName, avatarUrl
     if (sending) return;
     const form = event.currentTarget;
     const data = new FormData(form);
+    if (!String(data.get('content') ?? '').trim() && !draftImages.length) {
+      setPublishStatus('写点文字或添加一张图片再发布。');
+      return;
+    }
     const pinField = form.elements.namedItem('pin') as HTMLInputElement;
     pinField.value = '';
     setSending(true);
     setPublishStatus('');
     try {
+      for (const [index, { file }] of draftImages.entries()) {
+        const { blob } = await preparePhoto(file);
+        data.append('images', blob, `photo-${index + 1}.jpg`);
+      }
       const response = await fetch('/api/moments', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(Object.fromEntries(data)),
+        body: data,
       });
       const result = await response.json();
       if (!response.ok || !result.moment) {
@@ -93,10 +135,14 @@ export default function MomentList({ moments, photos = [], authorName, avatarUrl
       setPublished((previous) => [result.moment, ...previous.filter((moment) => moment.id !== result.moment.id)]);
       setSearchQuery('');
       setSortOrder('desc');
+      form.reset();
+      previewUrls.current.forEach((url) => URL.revokeObjectURL(url));
+      previewUrls.current.clear();
+      setDraftImages([]);
       setEditing(false);
       setPublishStatus('说说已发布。');
-    } catch {
-      setPublishStatus('发布失败，请稍后重试。');
+    } catch (error) {
+      setPublishStatus(error instanceof Error ? error.message : '发布失败，请稍后重试。');
     } finally {
       setSending(false);
     }
@@ -117,13 +163,13 @@ export default function MomentList({ moments, photos = [], authorName, avatarUrl
   }, [moments, published, deletedIds, searchQuery]);
 
   const processedPhotos = useMemo(() => {
-    let result = [...wallPhotos];
+    let result = photos.filter(({ id }) => !deletedIds.includes(id));
     if (searchQuery.trim()) {
       const query = searchQuery.trim().toLowerCase();
       result = result.filter((photo) => (photo.caption || '').toLowerCase().includes(query));
     }
     return result;
-  }, [wallPhotos, searchQuery]);
+  }, [photos, deletedIds, searchQuery]);
 
   const feedItems = useMemo(() => {
     const items = [
@@ -193,7 +239,35 @@ export default function MomentList({ moments, photos = [], authorName, avatarUrl
     );
   };
 
-  const renderMomentCard = (moment: Moment) => (
+  const renderDelete = (id: string, kind: 'moment' | 'photo') => (
+    <>
+      <div className="mt-3 flex justify-end">
+        <button
+          type="button"
+          disabled={sending}
+          aria-expanded={deletingId === id}
+          onClick={() => { setDeletingId(deletingId === id ? null : id); setDeleteError(''); }}
+          className="rounded-lg px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-500/10 disabled:opacity-50 dark:text-rose-300"
+        >
+          {deletingId === id ? '取消删除' : kind === 'photo' ? '删除照片' : '删除说说'}
+        </button>
+      </div>
+      {deletingId === id && (
+        <form className="mt-2 border-t border-slate-200/60 pt-4 text-sm dark:border-white/10" onSubmit={(event) => deleteEntry(event, id, kind)}>
+          <label className="block max-w-xs font-semibold text-slate-800 dark:text-slate-100">
+            {kind === 'photo' ? '输入编辑密码以删除这张照片' : '输入编辑密码以删除这条说说'}
+            <input className={publishField} name="pin" type="password" inputMode="numeric" autoComplete="off" required pattern="[0-9]{6}" maxLength={6} />
+          </label>
+          <button type="submit" disabled={sending} className="mt-3 rounded-xl bg-rose-700 px-4 py-2 font-bold text-white hover:bg-rose-800 disabled:opacity-50">
+            {sending ? '正在核验…' : '确认删除'}
+          </button>
+          {deleteError && <p role="alert" className="mt-2 text-rose-700 dark:text-rose-300">{deleteError}</p>}
+        </form>
+      )}
+    </>
+  );
+
+  const renderMomentCard = (moment: SiteMoment) => (
     <motion.div
       key={moment.id}
       id={`moment-${moment.id}`}
@@ -228,36 +302,13 @@ export default function MomentList({ moments, photos = [], authorName, avatarUrl
             </span>
           )}
         </div>
-        <button
-          type="button"
-          disabled={sending}
-          aria-expanded={deletingId === moment.id}
-          onClick={() => {
-            setDeletingId(deletingId === moment.id ? null : moment.id);
-            setDeleteError('');
-          }}
-          className="rounded-lg px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-500/10 disabled:opacity-50 dark:text-rose-300"
-        >
-          {deletingId === moment.id ? '取消删除' : '删除'}
-        </button>
       </div>
-      {deletingId === moment.id && (
-        <form className="mt-4 border-t border-slate-200/60 pt-4 text-sm dark:border-white/10" onSubmit={(event) => deleteMoment(event, moment.id)}>
-          <label className="block max-w-xs font-semibold text-slate-800 dark:text-slate-100">
-            输入编辑密码以删除这条说说
-            <input className={publishField} name="pin" type="password" inputMode="numeric" autoComplete="off" required pattern="[0-9]{6}" maxLength={6} />
-          </label>
-          <button type="submit" disabled={sending} className="mt-3 rounded-xl bg-rose-700 px-4 py-2 font-bold text-white hover:bg-rose-800 disabled:opacity-50">
-            {sending ? '正在核验…' : '确认删除'}
-          </button>
-          {deleteError && <p role="alert" className="mt-2 text-rose-700 dark:text-rose-300">{deleteError}</p>}
-        </form>
-      )}
+      {renderDelete(moment.id, 'moment')}
       <TargetEngagement targetType="moment" targetId={moment.id} targetTitle={moment.content} />
     </motion.div>
   );
 
-  const renderPhotoCard = (photo: WallPhoto) => (
+  const renderPhotoCard = (photo: WallPhotoSummary) => (
     <motion.div
       key={`photo-${photo.id}`}
       id={`photo-${photo.id}`}
@@ -289,6 +340,7 @@ export default function MomentList({ moments, photos = [], authorName, avatarUrl
         </button>
       </div>
 
+      {renderDelete(photo.id, 'photo')}
       <TargetEngagement targetType="photo" targetId={photo.id} targetTitle={photo.caption} />
     </motion.div>
   );
@@ -322,14 +374,33 @@ export default function MomentList({ moments, photos = [], authorName, avatarUrl
         >
           <label className="block font-semibold">
             正文
-            <textarea className={publishField} name="content" required rows={5} maxLength={2000} />
+            <textarea className={publishField} name="content" placeholder="这一刻的想法…" rows={4} maxLength={2000} disabled={sending} />
           </label>
+          <div className="mt-3 grid max-w-72 grid-cols-3 gap-2">
+            {draftImages.map(({ url }, index) => (
+              <div key={url} className="relative aspect-square">
+                <img src={url} alt={`待发布图片 ${index + 1}`} className="size-full rounded-lg object-cover" />
+                <button type="button" disabled={sending} onClick={() => removeImage(url)} aria-label={`移除第 ${index + 1} 张图片`} className="absolute right-1 top-1 grid size-7 place-items-center rounded-full bg-black/70 text-white">
+                  <X size={15} />
+                </button>
+              </div>
+            ))}
+            {draftImages.length < maxDraftImages && (
+              <label className="relative grid aspect-square cursor-pointer place-items-center rounded-lg border border-dashed border-slate-400 bg-slate-500/5 text-slate-500 focus-within:ring-2 focus-within:ring-indigo-500">
+                <Plus size={25} aria-hidden="true" />
+                <input type="file" accept="image/*" multiple disabled={sending} aria-label="添加图片（最多 9 张）" className="absolute inset-0 size-full cursor-pointer opacity-0" onChange={(event) => {
+                  addImages(Array.from(event.currentTarget.files ?? []));
+                  event.currentTarget.value = '';
+                }} />
+              </label>
+            )}
+          </div>
           <label className="mt-4 block font-semibold">
             编辑密码
             <input className={publishField} name="pin" type="password" inputMode="numeric" autoComplete="off" required pattern="[0-9]{6}" maxLength={6} placeholder="6 位数字" />
           </label>
           <button type="submit" disabled={sending} className="mt-4 rounded-xl bg-indigo-600 px-4 py-2 font-bold text-white hover:bg-indigo-700 disabled:opacity-50">
-            {sending ? '正在核验…' : '核验并发布'}
+            {sending ? '正在发布…' : '发布'}
           </button>
         </form>
         {publishStatus && <p role="status" className="rounded-xl bg-white/75 px-4 py-2 text-sm text-slate-700 dark:bg-slate-800/75 dark:text-slate-200">{publishStatus}</p>}
@@ -347,12 +418,6 @@ export default function MomentList({ moments, photos = [], authorName, avatarUrl
           </button>
         </div>
       </div>
-
-      <PhotoUpload onPublish={(photo) => {
-        setWallPhotos((previous) => [photo, ...previous.filter((item) => item.id !== photo.id)]);
-        setSearchQuery('');
-        setSortOrder('desc');
-      }} />
 
       <LayoutGroup>
         {feedItems.length > 0 ? (

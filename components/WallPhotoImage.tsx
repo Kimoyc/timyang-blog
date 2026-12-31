@@ -2,9 +2,9 @@
 
 import { useMemo, useState } from 'react';
 import { base64ToBytes, thumbHashToDataURL, thumbHashToRGBA } from '../lib/thumbhash';
-import type { WallPhoto } from './PhotoUpload';
+import type { WallPhotoSummary } from '../lib/photosStore';
 
-export default function WallPhotoImage({ photo }: { photo: WallPhoto }) {
+export default function WallPhotoImage({ photo }: { photo: WallPhotoSummary }) {
   const [loaded, setLoaded] = useState(false);
   const preview = useMemo(() => {
     if (!photo.thumbhash) return null;

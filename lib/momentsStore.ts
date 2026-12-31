@@ -1,7 +1,12 @@
 import { getCloudflareContext } from '@opennextjs/cloudflare';
 import { timingSafeEqual } from 'node:crypto';
 
-export type Moment = { id: string; date: string; content: string; location: string };
+export type Moment = { id: string; date: string; content: string; location: string; images: string[] };
+export const publishedMomentId = /^published-[a-f0-9-]{36}$/;
+
+export function momentImageUrl(id: string, position: number) {
+  return `/api/moments?image=${id}.${position}`;
+}
 type Statement = {
   bind(...values: (string | number | ArrayBuffer | null)[]): Statement;
   first<T>(): Promise<T | null>;
@@ -46,11 +51,12 @@ export async function withTables<T>(db: Database, operation: () => Promise<T>): 
   try {
     return await operation();
   } catch (error) {
-    if (!/no such table:\s*(?:main\.)?(published_moments|moment_publish_limit|removed_file_moments)\b/i.test(String(error))) throw error;
+    if (!/no such table:\s*(?:main\.)?(published_moments|moment_publish_limit|removed_file_moments|moment_images)\b/i.test(String(error))) throw error;
     await db.batch([
       db.prepare('CREATE TABLE IF NOT EXISTS published_moments (id TEXT PRIMARY KEY, date TEXT NOT NULL, content TEXT NOT NULL, location TEXT NOT NULL)'),
       db.prepare('CREATE TABLE IF NOT EXISTS moment_publish_limit (id INTEGER PRIMARY KEY, window_start INTEGER NOT NULL, attempts INTEGER NOT NULL)'),
       db.prepare('CREATE TABLE IF NOT EXISTS removed_file_moments (id TEXT PRIMARY KEY NOT NULL)'),
+      db.prepare('CREATE TABLE IF NOT EXISTS moment_images (moment_id TEXT NOT NULL, position INTEGER NOT NULL, image BLOB NOT NULL, PRIMARY KEY (moment_id, position), FOREIGN KEY (moment_id) REFERENCES published_moments(id) ON DELETE CASCADE)'),
     ]);
     return operation();
   }
@@ -59,10 +65,20 @@ export async function withTables<T>(db: Database, operation: () => Promise<T>): 
 export async function getMomentsSnapshot() {
   const { COMMENTS_DB: db } = await getBindings();
   if (!db) return null;
-  const [moments, removed] = await withTables(db, () => Promise.all([
-    db.prepare('SELECT id, date, content, location FROM published_moments ORDER BY date DESC').all<Moment>(),
+  const [moments, removed, attachments] = await withTables(db, () => Promise.all([
+    db.prepare('SELECT id, date, content, location FROM published_moments ORDER BY date DESC').all<Omit<Moment, 'images'>>(),
     db.prepare('SELECT id FROM removed_file_moments').all<{ id: string }>(),
+    db.prepare('SELECT moment_id AS id, position FROM moment_images ORDER BY moment_id, position').all<{ id: string; position: number }>(),
   ]));
-  return { moments: moments.results, removedIds: removed.results.map(({ id }) => `file-${id}`) };
+  const images = new Map<string, string[]>();
+  for (const { id, position } of attachments.results) {
+    const urls = images.get(id) ?? [];
+    urls.push(momentImageUrl(id, position));
+    images.set(id, urls);
+  }
+  return {
+    moments: moments.results.map((moment) => ({ ...moment, images: images.get(moment.id) ?? [] })),
+    removedIds: removed.results.map(({ id }) => `file-${id}`),
+  };
 }
 

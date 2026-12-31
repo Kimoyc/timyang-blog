@@ -65,6 +65,7 @@ async function getPostData(slug: string) {
   let { data, content } = matter(isFile ? fileContents : '');
   let removed = new Set<string>();
   let metadata: ArticleMetadata | undefined;
+  let pinned = false;
   try {
     const { COMMENTS_DB: db } = await getBindings();
     if (db) {
@@ -77,6 +78,9 @@ async function getPostData(slug: string) {
           'SELECT slug, tags, cover IS NOT NULL AS hasCover, description FROM article_metadata WHERE slug = ?',
         ).bind(slug).first<Parameters<typeof articleMetadata>[0]>());
         if (row) metadata = articleMetadata(row);
+        pinned = Boolean(await withPublishedArticles(db, () => db.prepare(
+          'SELECT slug FROM pinned_articles WHERE slug = ?',
+        ).bind(slug).first()));
       }
     }
     if (db && isFile && !removed.has(slug)) {
@@ -131,6 +135,7 @@ async function getPostData(slug: string) {
   return {
     slug,
     source,
+    pinned,
     removed,
     contentHtml: processedContent.toString(),
     toc: extractToc(content),
@@ -310,7 +315,7 @@ export default async function Post({ params }: { params: Promise<{ slug: string 
                 <TargetEngagement targetType="post" targetId={postData.slug} targetTitle={postData.title} />
               </div>
               <footer className="mt-8 border-t border-slate-300/50 pt-5 dark:border-slate-700">
-                <ArticleEditor slug={postData.slug} source={postData.source} initialTags={postData.tags} initialDescription={postData.description} currentCover={postData.cover} />
+                <ArticleEditor slug={postData.slug} source={postData.source} initialTags={postData.tags} initialDescription={postData.description} currentCover={postData.cover} pinned={postData.pinned} />
               </footer>
 
             </div>

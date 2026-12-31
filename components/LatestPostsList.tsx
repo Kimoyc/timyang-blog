@@ -1,10 +1,14 @@
 import Link from 'next/link';
 import { articleDateToTimestamp, formatArticleDate } from '../lib/articleDate';
 
-export default function LatestPostsList({ posts = [] }: { posts?: any[] }) {
+type PostSummary = { slug: string; title: string; date: string; formattedDate?: string; pinnedAt?: number };
+
+export default function LatestPostsList({ posts = [] }: { posts?: PostSummary[] }) {
   const latest = [...posts]
     .filter((post) => post && post.slug)
-    .sort((a, b) => articleDateToTimestamp(b.date || '') - articleDateToTimestamp(a.date || '') || String(b.slug).localeCompare(String(a.slug)))
+    .sort((a, b) => (b.pinnedAt ?? 0) - (a.pinnedAt ?? 0)
+      || articleDateToTimestamp(b.date || '') - articleDateToTimestamp(a.date || '')
+      || b.slug.localeCompare(a.slug))
     .slice(0, 3);
 
   return (
@@ -15,7 +19,7 @@ export default function LatestPostsList({ posts = [] }: { posts?: any[] }) {
             <span className="h-4 w-1 rounded-full bg-indigo-500"></span>
             文章
           </h3>
-          <p className="mt-1 text-[10px] font-bold text-slate-400 dark:text-slate-400">按发布时间由近到远</p>
+          <p className="mt-1 text-[10px] font-bold text-slate-400 dark:text-slate-400">{latest.some((post) => post.pinnedAt) ? '置顶文章优先' : '按发布时间由近到远'}</p>
         </div>
         <Link href="/articles" className="shrink-0 text-xs font-bold text-indigo-600 transition-colors hover:text-indigo-500 dark:text-indigo-300">
           查看全部 →
@@ -44,6 +48,7 @@ export default function LatestPostsList({ posts = [] }: { posts?: any[] }) {
                 </span>
                 <div className="min-w-0 flex-1">
                   <h4 className="line-clamp-2 text-sm font-bold leading-snug text-slate-800 transition-colors group-hover:text-indigo-600 dark:text-slate-100 dark:group-hover:text-indigo-300">
+                    {post.pinnedAt && <span className="mr-2 rounded bg-indigo-500/10 px-1.5 py-0.5 text-[10px] text-indigo-700 dark:text-indigo-300">置顶</span>}
                     {post.title || '无标题'}
                   </h4>
                   <p className="mt-1 text-[10px] font-bold text-slate-400 dark:text-slate-400">

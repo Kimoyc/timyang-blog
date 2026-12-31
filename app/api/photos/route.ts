@@ -44,7 +44,7 @@ export async function GET(request: Request) {
         headers: {
           'Content-Type': 'image/jpeg',
           'X-Content-Type-Options': 'nosniff',
-          'Cache-Control': 'public, max-age=31536000, immutable',
+          'Cache-Control': 'no-cache',
         },
       });
     }
@@ -54,6 +54,27 @@ export async function GET(request: Request) {
     return Response.json({ photos: results.map(toPhoto) }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {
     console.error('Unable to read wall photos', error);
+    return unavailable();
+  }
+}
+
+export async function DELETE(request: Request) {
+  const url = new URL(request.url);
+  if (request.headers.get('origin') !== url.origin) {
+    return Response.json({ error: '请在本站删除照片。' }, { status: 403 });
+  }
+  const id = url.searchParams.get('id') ?? '';
+  if (!photoId.test(id)) return Response.json({ error: '照片编号无效。' }, { status: 400 });
+
+  try {
+    const { COMMENTS_DB: db, editorPin } = await getBindings();
+    if (!db) return unavailable();
+    const rejection = await verifyEditorPin(db, request.headers.get('x-editor-pin') ?? '', editorPin);
+    if (rejection) return rejection;
+    await withPhotos(db, () => db.prepare('DELETE FROM wall_photos WHERE id = ? RETURNING id').bind(id).first());
+    return Response.json({ id });
+  } catch (error) {
+    console.error('Unable to delete wall photo', error);
     return unavailable();
   }
 }

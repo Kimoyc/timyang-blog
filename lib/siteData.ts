@@ -2,17 +2,11 @@ import fs from '../workers-content-fs';
 import path from 'path';
 import matter from 'gray-matter';
 import { getPublishedArticles } from './articleEdits';
-import { getMomentsSnapshot } from './momentsStore';
+import { getMomentsSnapshot, type Moment as SiteMoment } from './momentsStore';
 import { getWallPhotos, type WallPhotoSummary } from './photosStore';
 import { articleDateToTimestamp } from './articleDate';
 
-export type SiteMoment = {
-  id: string;
-  date: string;
-  content: string;
-  location: string;
-  images: string[];
-};
+export type { Moment as SiteMoment } from './momentsStore';
 
 export type ActivityItem = {
   id: string;
@@ -47,7 +41,6 @@ export async function getSiteMoments(): Promise<SiteMoment[]> {
       const published = snapshot.moments.map((moment) => ({
         ...moment,
         location: moment.location || '',
-        images: [] as string[],
       }));
       moments = [...[...fileMoments.values()].filter((moment) => !removed.has(moment.id)), ...published];
     } else {
