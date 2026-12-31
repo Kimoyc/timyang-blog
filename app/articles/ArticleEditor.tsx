@@ -89,7 +89,8 @@ export default function ArticleEditor({ slug, source = '', initialTags = [], ini
             <label className="block font-semibold">
               封面图片（可选）
               {currentCover && <img src={currentCover} alt="当前文章封面" className="mt-2 h-20 w-32 rounded-lg object-cover" />}
-              <input type="file" name="cover" accept="image/jpeg,image/png,image/webp,image/avif" className="mt-2 block w-full rounded-xl bg-white/80 p-3 dark:bg-slate-950/60" />
+              <input type="file" name="cover" accept="image/*" className="mt-2 block w-full rounded-xl bg-white/80 p-3 dark:bg-slate-950/60" />
+              <span className="mt-1 block text-xs font-normal">支持从手机相册选择照片，会自动压缩为 JPG 后上传。</span>
             </label>
             <label className="block font-semibold">
               标签
