@@ -10,7 +10,6 @@ import { siteConfig } from "../siteConfig";
 import ClickEffect from "../components/ClickEffect";
 import BackgroundSlider from "../components/BackgroundSlider";
 import SplashScreen from "../components/SplashScreen";
-import CyberCat from '../components/CyberCat';
 import BigFishPet from '../components/BigFishPet';
 import petSelection from '../data/petSelection.json';
 import DanmakuBackground from '../components/DanmakuBackground';
@@ -127,7 +126,6 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
 
           {petSelection.activePet === 'big-fish' ? <BigFishPet preferences={petSelection} /> : (
             <div data-site-pet="coal" className="hidden md:block">
-              <CyberCat />
             </div>
           )}
 
