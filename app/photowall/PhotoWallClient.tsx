@@ -5,6 +5,41 @@ import Navbar from '../../components/Navbar';
 import PageTransition from '../../components/PageTransition';
 import { albums, Album } from '../../data/albums';
 import PhotoUpload, { type WallPhoto } from './PhotoUpload';
+import { base64ToThumbHash, thumbHashToDataURL, thumbHashToRGBA } from '../../lib/thumbhash';
+
+function WallPhotoImage({ photo }: { photo: WallPhoto }) {
+  const [loaded, setLoaded] = useState(false);
+  const preview = useMemo(() => {
+    if (!photo.thumbhash) return null;
+    try {
+      const hash = base64ToThumbHash(photo.thumbhash);
+      const { w, h } = thumbHashToRGBA(hash);
+      return { ratio: w / h, src: thumbHashToDataURL(hash) };
+    } catch {
+      return null;
+    }
+  }, [photo.thumbhash]);
+
+  if (!preview) {
+    return <img src={photo.url} alt={photo.caption || '照片墙照片'} loading="lazy" className="w-full" />;
+  }
+
+  return (
+    <div className="relative w-full overflow-hidden bg-slate-200/60 dark:bg-slate-800/60" style={{ aspectRatio: String(preview.ratio) }}>
+      {!loaded && (
+        <img src={preview.src} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full scale-110 object-cover blur-lg" />
+      )}
+      <img
+        src={photo.url}
+        alt={photo.caption || '照片墙照片'}
+        loading="lazy"
+        decoding="async"
+        onLoad={() => setLoaded(true)}
+        className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-500 ${loaded ? 'opacity-100' : 'opacity-0'}`}
+      />
+    </div>
+  );
+}
 
 export default function PhotoWallClient() {
   const [currentAlbum, setCurrentAlbum] = useState<Album | null>(null);
@@ -94,7 +129,7 @@ export default function PhotoWallClient() {
                   <div className="mb-12 columns-1 gap-6 space-y-6 sm:columns-2 lg:columns-3">
                     {visibleWallPhotos.map((photo) => (
                       <button key={photo.id} type="button" onClick={() => setSelectedImage(photo)} className="block w-full cursor-zoom-in break-inside-avoid overflow-hidden rounded-2xl border border-white/40 bg-white/65 text-left shadow-lg backdrop-blur-md dark:border-white/10 dark:bg-slate-800/70">
-                        <img src={photo.url} alt={photo.caption || '照片墙照片'} loading="lazy" className="w-full" />
+                        <WallPhotoImage photo={photo} />
                         {photo.caption && <p className="whitespace-pre-wrap break-words px-4 py-3 text-sm text-slate-800 dark:text-slate-200">{photo.caption}</p>}
                       </button>
                     ))}

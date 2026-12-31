@@ -1,24 +1,32 @@
 import { editorPinPattern, getBindings, verifyEditorPin } from '../../../lib/momentsStore';
 
-type PhotoRow = { id: string; caption: string };
+type PhotoRow = { id: string; caption: string; thumbhash?: string | null };
 const maxPhotoBytes = 1_000_000;
 const photoId = /^[a-f0-9-]{36}$/;
+const thumbhashPattern = /^[A-Za-z0-9+/]+={0,2}$/;
 const unavailable = () => Response.json({ error: '照片墙暂不可用，请稍后重试。' }, { status: 503 });
 
 async function withPhotos<T>(db: NonNullable<Awaited<ReturnType<typeof getBindings>>['COMMENTS_DB']>, query: () => Promise<T>) {
   try {
     return await query();
   } catch (error) {
-    if (!/no such table:\s*(?:main\.)?wall_photos\b/i.test(String(error))) throw error;
-    await db.batch([db.prepare(
-      'CREATE TABLE IF NOT EXISTS wall_photos (id TEXT PRIMARY KEY NOT NULL, caption TEXT NOT NULL, image BLOB NOT NULL, created_at INTEGER NOT NULL)',
-    )]);
-    return query();
+    const message = String(error);
+    if (/no such table:\s*(?:main\.)?wall_photos\b/i.test(message)) {
+      await db.batch([db.prepare(
+        "CREATE TABLE IF NOT EXISTS wall_photos (id TEXT PRIMARY KEY NOT NULL, caption TEXT NOT NULL, image BLOB NOT NULL, thumbhash TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL)",
+      )]);
+      return query();
+    }
+    if (/no such column:\s*(?:main\.)?thumbhash\b/i.test(message)) {
+      await db.batch([db.prepare("ALTER TABLE wall_photos ADD COLUMN thumbhash TEXT NOT NULL DEFAULT ''")]);
+      return query();
+    }
+    throw error;
   }
 }
 
-function toPhoto({ id, caption }: PhotoRow) {
-  return { id, caption, url: `/api/photos?id=${id}` };
+function toPhoto({ id, caption, thumbhash }: PhotoRow) {
+  return { id, caption, url: `/api/photos?id=${id}`, thumbhash: thumbhash ?? '' };
 }
 
 export async function GET(request: Request) {
@@ -41,7 +49,7 @@ export async function GET(request: Request) {
       });
     }
     const { results } = await withPhotos(db, () => db.prepare(
-      'SELECT id, caption FROM wall_photos ORDER BY created_at DESC, id DESC',
+      'SELECT id, caption, thumbhash FROM wall_photos ORDER BY created_at DESC, id DESC',
     ).all<PhotoRow>());
     return Response.json({ photos: results.map(toPhoto) }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {
@@ -59,8 +67,12 @@ export async function POST(request: Request) {
   }
   const pin = request.headers.get('x-editor-pin') ?? '';
   const caption = new URL(request.url).searchParams.get('caption')?.trim() ?? '';
+  const thumbhash = request.headers.get('x-photo-thumbhash')?.trim() ?? '';
   if (!editorPinPattern.test(pin) || caption.length > 200) {
     return Response.json({ error: '请输入六位数字编辑密码，说明最多 200 字。' }, { status: 400 });
+  }
+  if (thumbhash.length > 64 || (thumbhash && !thumbhashPattern.test(thumbhash))) {
+    return Response.json({ error: '照片占位信息无效。' }, { status: 400 });
   }
 
   const reader = request.body?.getReader();
@@ -92,9 +104,9 @@ export async function POST(request: Request) {
     if (rejection) return rejection;
     const id = crypto.randomUUID();
     await withPhotos(db, () => db.prepare(
-      'INSERT INTO wall_photos (id, caption, image, created_at) VALUES (?, ?, ?, ?) RETURNING id',
-    ).bind(id, caption, buffer.buffer.slice(0, size), Date.now()).first());
-    return Response.json({ photo: toPhoto({ id, caption }) }, { status: 201 });
+      'INSERT INTO wall_photos (id, caption, thumbhash, image, created_at) VALUES (?, ?, ?, ?, ?) RETURNING id',
+    ).bind(id, caption, thumbhash, buffer.buffer.slice(0, size), Date.now()).first());
+    return Response.json({ photo: toPhoto({ id, caption, thumbhash }) }, { status: 201 });
   } catch (error) {
     console.error('Unable to save wall photo', error);
     return unavailable();

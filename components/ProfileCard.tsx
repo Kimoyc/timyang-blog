@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { siteConfig } from '../siteConfig';
 import { useToast } from './ToastProvider';
 
@@ -40,9 +41,9 @@ export default function ProfileCard({ postCount, photoCount }: { postCount: numb
 
       <div className="flex flex-col md:flex-row items-center md:items-end justify-between mt-6 md:mt-8 gap-5 md:gap-6 relative z-10">
         <div className="flex gap-2 sm:gap-6 w-full md:w-auto justify-between sm:justify-around md:justify-start px-2 sm:px-0">
-          <StatItem count={postCount} label="文章" color="text-indigo-600 dark:text-indigo-400" />
+          <StatItem href="/timeline" count={postCount} label="文章" color="text-indigo-600 dark:text-indigo-400" />
           <div className="w-px h-8 md:h-10 bg-slate-300/50 dark:bg-slate-700 hidden md:block"></div>
-          <StatItem count={photoCount} label="照片" color="text-pink-600 dark:text-pink-400" />
+          <StatItem href="/photowall" count={photoCount} label="照片" color="text-pink-600 dark:text-pink-400" />
         </div>
 
         <div className="flex gap-2 md:gap-3 flex-wrap justify-center md:justify-end w-full md:w-auto" onClick={(e) => e.stopPropagation()}>
@@ -58,12 +59,12 @@ export default function ProfileCard({ postCount, photoCount }: { postCount: numb
   );
 }
 
-function StatItem({ count, label, color }: { count: number, label: string, color: string }) {
+function StatItem({ href, count, label, color }: { href: string, count: number, label: string, color: string }) {
   return (
-    <div className="text-center group/stat px-2">
+    <Link href={href} onClick={(e) => e.stopPropagation()} aria-label={`查看${label}：${count}`} className="text-center group/stat px-2 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500">
       <div className={`text-xl md:text-2xl font-black ${color} transition-transform group-hover/stat:scale-110`}>{count}</div>
       <div className="text-[9px] md:text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest mt-0.5">{label}</div>
-    </div>
+    </Link>
   );
 }
 

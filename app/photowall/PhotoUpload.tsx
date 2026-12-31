@@ -3,7 +3,7 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { preparePhoto } from '../../lib/preparePhoto';
 
-export type WallPhoto = { id: string; url: string; caption: string };
+export type WallPhoto = { id: string; url: string; caption: string; thumbhash?: string };
 
 const field = 'mt-2 block w-full rounded-xl border border-slate-200 bg-white/80 px-3 py-2 text-sm dark:border-white/10 dark:bg-slate-900/70';
 
@@ -27,12 +27,12 @@ export default function PhotoUpload({ onPublish }: { onPublish: (photo: WallPhot
     setSending(true);
     setError('');
     try {
-      const jpeg = await preparePhoto(file);
+      const { blob, thumbhash } = await preparePhoto(file);
       const query = new URLSearchParams({ caption: String(data.get('caption') ?? '') });
       const response = await fetch(`/api/photos?${query}`, {
         method: 'POST',
-        headers: { 'Content-Type': 'image/jpeg', 'X-Editor-Pin': pin },
-        body: jpeg,
+        headers: { 'Content-Type': 'image/jpeg', 'X-Editor-Pin': pin, 'X-Photo-Thumbhash': thumbhash },
+        body: blob,
       });
       const result = await response.json();
       if (!response.ok || !result.photo) throw new Error(result.error || '照片发布失败，请重试。');

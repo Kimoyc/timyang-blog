@@ -40,7 +40,7 @@ export const siteConfig = {
       title: 'Connect (From "Madoka Magica")',
       artist: "AmaLee",
       cover: "/music/amalee-connect.jpg",
-      src: "/music/amalee-connect.mp3",
+      src: "/api/audio?file=amalee-connect.mp3",
       lrcUrl: "/music/amalee-connect.lrc",
     },
   ],

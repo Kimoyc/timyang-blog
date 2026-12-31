@@ -227,10 +227,23 @@ export function MusicProvider({ children }: { children: ReactNode }) {
   };
 
   const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const newProgress = Number(e.target.value);
+    const newProgress = Math.max(0, Math.min(100, Number(e.target.value)));
+    if (!Number.isFinite(newProgress)) return;
     setProgress(newProgress);
-    if (audioRef.current && audioRef.current.duration) {
-      audioRef.current.currentTime = (newProgress / 100) * audioRef.current.duration;
+    const audio = audioRef.current;
+    if (!audio || !Number.isFinite(audio.duration) || audio.duration <= 0) return;
+    const targetTime = (newProgress / 100) * audio.duration;
+    setCurrentTime(targetTime);
+    try {
+      let seekTarget = targetTime;
+      if (audio.seekable.length > 0) {
+        const start = audio.seekable.start(0);
+        const end = audio.seekable.end(audio.seekable.length - 1);
+        seekTarget = Math.min(end, Math.max(start, targetTime));
+      }
+      audio.currentTime = seekTarget;
+    } catch {
+      /* 媒体尚未就绪时忽略，等待后续可拖动 */
     }
   };
 
