@@ -53,7 +53,7 @@ export default function PhotoUpload({ onPublish }: { onPublish: (photo: WallPhot
         aria-label="添加照片"
         title="添加照片"
         onClick={() => { setError(''); dialog.current?.showModal(); }}
-        className="fixed right-5 bottom-24 z-40 grid size-11 place-items-center rounded-full border border-white/30 bg-indigo-600/95 text-2xl text-white shadow-lg backdrop-blur-md hover:bg-indigo-700 sm:right-8"
+        className="fixed right-5 bottom-40 z-40 grid size-11 place-items-center rounded-full border border-white/30 bg-indigo-600/95 text-2xl text-white shadow-lg backdrop-blur-md hover:bg-indigo-700 sm:right-8 md:bottom-24"
       >
         <span aria-hidden="true">＋</span>
       </button>
