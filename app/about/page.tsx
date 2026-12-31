@@ -15,7 +15,7 @@ import { Suspense } from 'react';
 import { connection } from 'next/server';
 import { getMomentsSnapshot } from '../../lib/momentsStore';
 
-function getDirActivities(dirName: string, typeLabel: '文章' | '杂谈' | '说说', linkPrefix: string) {
+function getDirActivities(dirName: string, typeLabel: '文章' | '说说', linkPrefix: string) {
   const dirPath = path.join(process.cwd(), dirName);
   if (!fs.existsSync(dirPath)) return [];
 
@@ -74,7 +74,6 @@ export default async function AboutPage() {
   }
 
   const posts = getDirActivities('posts', '文章', 'posts');
-  const chatters = getDirActivities('chatters', '杂谈', 'chatter');
   let moments = getDirActivities('moments', '说说', 'moments');
   try {
     const snapshot = await getMomentsSnapshot();
@@ -87,7 +86,7 @@ export default async function AboutPage() {
     if (process.env.NODE_ENV === 'production') moments = [];
   }
 
-  const allActivities = [...posts, ...chatters, ...moments].sort((a, b) => {
+  const allActivities = [...posts, ...moments].sort((a, b) => {
     return new Date(b.date).getTime() - new Date(a.date).getTime();
   });
 

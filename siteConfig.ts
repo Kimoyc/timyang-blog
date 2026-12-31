@@ -55,10 +55,6 @@ export const siteConfig = {
   counts: {
     photos: 0, // 照片墙数量可以手动写死或动态计算
   },
-  chatterTitle: "云端杂谈", // 你可以改成任何你喜欢的名字
-  chatterDescription: "生活、学习与想法的碎碎念",
-
-
   // 👇 【新增】：全局背景弹幕配置
   danmakuList: ["欢迎来到 Timyang 的博客", "今天也要开心呀", "随便逛逛吧", "记得常来玩~"],
   buildDate: "2026-12-31T00:00:00", // 建站日期
