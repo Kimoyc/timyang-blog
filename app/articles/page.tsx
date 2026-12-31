@@ -64,7 +64,7 @@ export default async function ArticlesPage() {
     posts = posts.map((post) => {
       const extra = metadata.get(post.slug);
       if (!extra) return post;
-      return { ...post, cover: extra.cover ?? post.cover, tags: extra.tags.length ? extra.tags : ['未分类'] };
+      return { ...post, cover: extra.cover ?? post.cover, tags: extra.tags.length ? extra.tags : ['未分类'], description: extra.description || post.description || '' };
     });
     posts.sort((a, b) => articleDateToTimestamp(b.date) - articleDateToTimestamp(a.date) || b.slug.localeCompare(a.slug));
   } catch (error) {

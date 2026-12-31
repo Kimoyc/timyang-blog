@@ -5,10 +5,11 @@ import { useRouter } from 'next/navigation';
 import { articleLength } from '../../lib/articleLength';
 import { preparePhoto } from '../../lib/preparePhoto';
 
-export default function ArticleEditor({ slug, source = '', initialTags = [], currentCover }: {
+export default function ArticleEditor({ slug, source = '', initialTags = [], initialDescription = '', currentCover }: {
   slug?: string;
   source?: string;
   initialTags?: string[];
+  initialDescription?: string;
   currentCover?: string;
 }) {
   const router = useRouter();
@@ -26,6 +27,7 @@ export default function ArticleEditor({ slug, source = '', initialTags = [], cur
     const data = new FormData(form);
     const title = String(data.get('title') ?? '');
     const tags = String(data.get('tags') ?? '').split(/[,，、]/).map((tag) => tag.trim()).filter(Boolean);
+    const description = String(data.get('description') ?? '').trim();
     const field = form.elements.namedItem('pin') as HTMLInputElement;
     const pin = field.value;
     field.value = '';
@@ -48,7 +50,7 @@ export default function ArticleEditor({ slug, source = '', initialTags = [], cur
       const response = await fetch(`/api/articles?${query}`, {
         method: deleting ? 'DELETE' : slug ? 'PATCH' : 'POST',
         headers: { 'Content-Type': 'application/json', 'X-Editor-Pin': pin },
-        body: deleting ? undefined : JSON.stringify({ content, tags, cover }),
+        body: deleting ? undefined : JSON.stringify({ content, tags, cover, description }),
       });
       const result = await response.json();
       if (!response.ok || !result.slug) throw new Error(result.error || '发布失败，请重试。');
@@ -84,6 +86,11 @@ export default function ArticleEditor({ slug, source = '', initialTags = [], cur
             <input name="title" required maxLength={120} className="mt-2 block w-full rounded-xl bg-white/80 p-3 dark:bg-slate-950/60" />
           </label>}
           {mode === 'write' ? <>
+            <label className="block font-semibold">
+              文章描述
+              <textarea name="description" required maxLength={300} rows={2} defaultValue={initialDescription} placeholder="用一小段话概括这篇文章…" className="mt-2 block w-full rounded-xl bg-white/80 p-3 dark:bg-slate-950/60" />
+              <span className="mt-1 block text-xs font-normal">最多 300 字，会显示在文章列表、首页和搜索结果中。</span>
+            </label>
             <label className="block font-semibold">
               封面图片（可选）
               {currentCover && <img src={currentCover} alt="当前文章封面" className="mt-2 h-20 w-32 rounded-lg object-cover" />}

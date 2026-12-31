@@ -24,6 +24,7 @@ async function mutateArticle(request: Request, action: 'publish' | 'edit' | 'del
   let content = '';
   let tags: string[] | undefined;
   let cover: string | null = null;
+  let description = '';
   const structured = request.headers.get('content-type')?.split(';')[0] === 'application/json';
   const reader = action === 'delete' ? undefined : request.body?.getReader();
   try {
@@ -46,6 +47,13 @@ async function mutateArticle(request: Request, action: 'publish' | 'edit' | 'del
       }
       content = input.content;
       tags = [...new Set<string>(input.tags.map((tag: string) => tag.trim()).filter(Boolean))];
+      if (input.description != null && typeof input.description !== 'string') {
+        return Response.json({ error: '文章描述格式无效。' }, { status: 400 });
+      }
+      description = typeof input.description === 'string' ? input.description.replace(/\s+/g, ' ').trim() : '';
+      if (description.length > 300) {
+        return Response.json({ error: '文章描述最多 300 字。' }, { status: 400 });
+      }
       if (input.cover != null) {
         if (typeof input.cover !== 'string' || input.cover.length > 1_333_336 || !/^[A-Za-z0-9+/]+={0,2}$/.test(input.cover)) {
           return Response.json({ error: '封面格式无效或超过 1 MB。' }, { status: 400 });
@@ -66,6 +74,9 @@ async function mutateArticle(request: Request, action: 'publish' | 'edit' | 'del
   if (action !== 'delete' && articleLength(content) <= 100) {
     return Response.json({ error: '正文必须超过 100 字，空白不计。' }, { status: 400 });
   }
+  if (action !== 'delete' && structured && !description) {
+    return Response.json({ error: '请填写文章描述，最多 300 字。' }, { status: 400 });
+  }
 
   try {
     const { COMMENTS_DB: db, editorPin } = await getBindings();
@@ -77,9 +88,9 @@ async function mutateArticle(request: Request, action: 'publish' | 'edit' | 'del
       if (!tags) return statement.first();
       return withPublishedArticles(database, () => database.batch([
         statement,
-        database.prepare(`INSERT INTO article_metadata (slug, tags, cover) VALUES (?, ?, ?)
-          ON CONFLICT(slug) DO UPDATE SET tags = excluded.tags, cover = COALESCE(excluded.cover, article_metadata.cover)`)
-          .bind(targetSlug, JSON.stringify(tags), cover),
+        database.prepare(`INSERT INTO article_metadata (slug, tags, cover, description) VALUES (?, ?, ?, ?)
+          ON CONFLICT(slug) DO UPDATE SET tags = excluded.tags, cover = COALESCE(excluded.cover, article_metadata.cover), description = excluded.description`)
+          .bind(targetSlug, JSON.stringify(tags), cover, description),
       ]));
     }
     if (action !== 'publish') {

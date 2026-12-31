@@ -74,7 +74,7 @@ async function getPostData(slug: string) {
       removed = new Set(results.map((row) => row.slug));
       if (!removed.has(slug)) {
         const row = await withPublishedArticles(db, () => db.prepare(
-          'SELECT slug, tags, cover IS NOT NULL AS hasCover FROM article_metadata WHERE slug = ?',
+          'SELECT slug, tags, cover IS NOT NULL AS hasCover, description FROM article_metadata WHERE slug = ?',
         ).bind(slug).first<Parameters<typeof articleMetadata>[0]>());
         if (row) metadata = articleMetadata(row);
       }
@@ -136,6 +136,7 @@ async function getPostData(slug: string) {
     toc: extractToc(content),
     title: data.title,
     date: data.date,
+    description: metadata?.description || data.description || '',
     tags: metadata?.tags ?? (Array.isArray(data.tags) ? data.tags : []),
     cover: metadata?.cover || data.cover || siteConfig.defaultPostCover
   };
@@ -164,6 +165,11 @@ export default async function Post({ params }: { params: Promise<{ slug: string 
                 <h1 className="text-2xl md:text-4xl font-bold text-slate-900 dark:text-white mb-4 tracking-tight transition-colors duration-700 pr-16 md:pr-24 leading-snug">
                   {postData.title}
                 </h1>
+                {postData.description && (
+                  <p className="mb-4 text-sm leading-relaxed text-slate-600 dark:text-slate-300 md:text-base">
+                    {postData.description}
+                  </p>
+                )}
 
 
                 <div className="flex flex-wrap items-center gap-2 md:gap-3">
@@ -304,7 +310,7 @@ export default async function Post({ params }: { params: Promise<{ slug: string 
                 <TargetEngagement targetType="post" targetId={postData.slug} targetTitle={postData.title} />
               </div>
               <footer className="mt-8 border-t border-slate-300/50 pt-5 dark:border-slate-700">
-                <ArticleEditor slug={postData.slug} source={postData.source} initialTags={postData.tags} currentCover={postData.cover} />
+                <ArticleEditor slug={postData.slug} source={postData.source} initialTags={postData.tags} initialDescription={postData.description} currentCover={postData.cover} />
               </footer>
 
             </div>

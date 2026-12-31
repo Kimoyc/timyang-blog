@@ -73,8 +73,14 @@ export default async function Home() {
       formattedDate: formatUpdateTime(article.date),
     })));
     allPosts = allPosts.map((post) => {
-      const cover = metadata.get(post.slug)?.cover;
-      return cover ? { ...post, cover } : post;
+      const extra = metadata.get(post.slug);
+      if (!extra) return post;
+      return {
+        ...post,
+        cover: extra.cover ?? post.cover,
+        description: extra.description || post.description || '',
+        tags: extra.tags.length ? extra.tags : (post.tags ?? []),
+      };
     });
     allPosts.sort((a, b) => articleDateToTimestamp(b.date) - articleDateToTimestamp(a.date) || b.slug.localeCompare(a.slug));
   } catch (error) {
