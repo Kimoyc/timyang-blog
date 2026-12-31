@@ -87,11 +87,6 @@ export default function ArticleEditor({ slug, source = '', initialTags = [], ini
           </label>}
           {mode === 'write' ? <>
             <label className="block font-semibold">
-              文章描述
-              <textarea name="description" required maxLength={300} rows={2} defaultValue={initialDescription} placeholder="用一小段话概括这篇文章…" className="mt-2 block w-full rounded-xl bg-white/80 p-3 dark:bg-slate-950/60" />
-              <span className="mt-1 block text-xs font-normal">最多 300 字，会显示在文章列表、首页和搜索结果中。</span>
-            </label>
-            <label className="block font-semibold">
               封面图片（可选）
               {currentCover && <img src={currentCover} alt="当前文章封面" className="mt-2 h-20 w-32 rounded-lg object-cover" />}
               <input type="file" name="cover" accept="image/jpeg,image/png,image/webp,image/avif" className="mt-2 block w-full rounded-xl bg-white/80 p-3 dark:bg-slate-950/60" />
@@ -100,6 +95,11 @@ export default function ArticleEditor({ slug, source = '', initialTags = [], ini
               标签
               <input name="tags" defaultValue={initialTags.join('，')} placeholder="日常，随笔" maxLength={168} className="mt-2 block w-full rounded-xl bg-white/80 p-3 dark:bg-slate-950/60" />
               <span className="mt-1 block text-xs font-normal">用逗号分隔，最多 8 个。</span>
+            </label>
+            <label className="block font-semibold">
+              文章描述
+              <textarea name="description" required maxLength={300} rows={2} defaultValue={initialDescription} placeholder="用一小段话概括这篇文章…" className="mt-2 block w-full rounded-xl bg-white/80 p-3 dark:bg-slate-950/60" />
+              <span className="mt-1 block text-xs font-normal">最多 300 字，会显示在文章列表、首页和搜索结果中。</span>
             </label>
             <label className="block font-semibold">
             正文（Markdown）
