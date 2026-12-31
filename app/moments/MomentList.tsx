@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from 'react';
+import { useEffect, useState, useMemo, type FormEvent } from 'react';
 import { motion, AnimatePresence, LayoutGroup } from 'framer-motion';
 import { MapPin, Clock, Sparkles, Search, ArrowDownAZ, ArrowUpZA, ChevronLeft, ChevronRight, Ghost } from 'lucide-react';
 
@@ -14,13 +14,70 @@ function timeAgo(dateStr: string) {
   return `${date.getFullYear()}.${String(date.getMonth() + 1).padStart(2, '0')}.${String(date.getDate()).padStart(2, '0')}`;
 }
 
+type PublishedMoment = { id: string; date: string; content: string; location: string };
+const publishField = 'mt-2 w-full rounded-xl border border-slate-200 bg-white/85 px-3 py-2 focus-visible:outline-2 focus-visible:outline-indigo-500 dark:border-white/10 dark:bg-slate-900/80';
+
 export default function MomentList({ moments, authorName, avatarUrl }: any) {
   const [searchQuery, setSearchQuery] = useState('');
   const [sortOrder, setSortOrder] = useState<'desc' | 'asc'>('desc');
   const [lightbox, setLightbox] = useState<{ images: string[], index: number } | null>(null);
+  const [published, setPublished] = useState<PublishedMoment[]>([]);
+  const [editing, setEditing] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [publishStatus, setPublishStatus] = useState('');
+
+  useEffect(() => {
+    const controller = new AbortController();
+    async function loadPublished() {
+      try {
+        const response = await fetch('/api/moments', { signal: controller.signal });
+        if (!response.ok) throw new Error('Unable to load published moments');
+        const result: { moments: PublishedMoment[] } = await response.json();
+        setPublished((previous) => Array.from(new Map(
+          [...result.moments, ...previous].map((moment) => [moment.id, moment]),
+        ).values()));
+      } catch {
+        if (!controller.signal.aborted) setPublishStatus('线上说说暂时无法加载。');
+      }
+    }
+    void loadPublished();
+    return () => controller.abort();
+  }, []);
+
+  async function publishMoment(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (sending) return;
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    const pinField = form.elements.namedItem('pin') as HTMLInputElement;
+    pinField.value = '';
+    setSending(true);
+    setPublishStatus('');
+    try {
+      const response = await fetch('/api/moments', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(Object.fromEntries(data)),
+      });
+      const result = await response.json();
+      if (!response.ok || !result.moment) {
+        setPublishStatus(result.error || '发布失败，请稍后重试。');
+        return;
+      }
+      setPublished((previous) => [result.moment, ...previous.filter((moment) => moment.id !== result.moment.id)]);
+      setSearchQuery('');
+      setSortOrder('desc');
+      setEditing(false);
+      setPublishStatus('说说已发布。');
+    } catch {
+      setPublishStatus('发布失败，请稍后重试。');
+    } finally {
+      setSending(false);
+    }
+  }
 
   const processedMoments = useMemo(() => {
-    let result = moments ? [...moments] : [];
+    let result = [...(moments ?? []), ...published];
 
     if (searchQuery.trim()) {
       const query = searchQuery.trim().toLowerCase();
@@ -36,7 +93,7 @@ export default function MomentList({ moments, authorName, avatarUrl }: any) {
       return sortOrder === 'desc' ? timeB - timeA : timeA - timeB;
     });
     return result;
-  }, [moments, searchQuery, sortOrder]);
+  }, [moments, published, searchQuery, sortOrder]);
 
   const nextImg = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -137,6 +194,39 @@ export default function MomentList({ moments, authorName, avatarUrl }: any) {
       </div>
 
       <div className="mb-10 md:mb-16 flex flex-col items-center gap-5 md:gap-8">
+        <button
+          type="button"
+          className="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white shadow-lg hover:bg-indigo-700"
+          aria-expanded={editing}
+          aria-controls="moment-editor"
+          disabled={sending}
+          onClick={() => { setEditing(!editing); setPublishStatus(''); }}
+        >
+          {editing ? '收起编辑器' : '发布说说'}
+        </button>
+        <form
+          id="moment-editor"
+          hidden={!editing}
+          onSubmit={publishMoment}
+          className="w-full max-w-lg rounded-2xl border border-white/50 bg-white/75 p-5 text-sm text-slate-800 shadow-lg backdrop-blur-xl dark:border-white/10 dark:bg-slate-800/70 dark:text-slate-100"
+        >
+          <label className="block font-semibold">
+            正文
+            <textarea className={publishField} name="content" required rows={5} maxLength={2000} />
+          </label>
+          <label className="mt-4 block font-semibold">
+            地点（可选）
+            <input className={publishField} name="location" maxLength={80} />
+          </label>
+          <label className="mt-4 block font-semibold">
+            发布密码
+            <input className={publishField} name="pin" type="password" inputMode="numeric" autoComplete="off" required pattern="[0-9]{6}" maxLength={6} placeholder="6 位数字" />
+          </label>
+          <button type="submit" disabled={sending} className="mt-4 rounded-xl bg-indigo-600 px-4 py-2 font-bold text-white hover:bg-indigo-700 disabled:opacity-50">
+            {sending ? '正在核验…' : '核验并发布'}
+          </button>
+        </form>
+        {publishStatus && <p role="status" className="rounded-xl bg-white/75 px-4 py-2 text-sm text-slate-700 dark:bg-slate-800/75 dark:text-slate-200">{publishStatus}</p>}
         <div className="relative w-full max-w-lg group px-2 md:px-0">
           <Search className="w-5 h-5 md:w-6 md:h-6 absolute left-6 md:left-5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-indigo-500 transition-colors z-20 pointer-events-none" />
           <input type="text" placeholder="搜寻被遗忘的记忆..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="w-full bg-white/40 dark:bg-slate-800/40 backdrop-blur-xl border border-white/40 dark:border-white/5 rounded-xl md:rounded-2xl px-5 md:px-6 py-3 md:py-4 pl-12 md:pl-14 text-sm md:text-base text-slate-800 dark:text-white shadow-lg md:shadow-2xl focus:outline-none focus:ring-2 focus:ring-indigo-500/50 transition-all font-medium relative z-10" />
