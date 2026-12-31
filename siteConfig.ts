@@ -41,6 +41,7 @@ export const siteConfig = {
       artist: "AmaLee",
       cover: "/music/amalee-connect.jpg",
       src: "/music/amalee-connect.mp3",
+      lrcUrl: "/music/amalee-connect.lrc",
     },
   ],
   social: {

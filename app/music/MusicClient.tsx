@@ -68,12 +68,25 @@ export default function MusicClient() {
     }
   }, [currentSong?.id, currentSong?.lyric, currentSong?.lrc, currentSong?.lyrics]);
 
+  const lyricGroups = useMemo(() => {
+    const groups: { time: number; lines: string[] }[] = [];
+    for (const line of parsedLyrics) {
+      const last = groups[groups.length - 1];
+      if (last && Math.abs(last.time - line.time) < 0.001) {
+        last.lines.push(line.text);
+      } else {
+        groups.push({ time: line.time, lines: [line.text] });
+      }
+    }
+    return groups;
+  }, [parsedLyrics]);
+
   const activeLyricIndex = useMemo(() => {
-    if (!parsedLyrics.length) return -1;
-    let idx = parsedLyrics.findIndex((l: any) => l.time > currentTime) - 1;
-    if (idx === -2) idx = parsedLyrics.length - 1;
+    if (!lyricGroups.length) return -1;
+    let idx = lyricGroups.findIndex((group: any) => group.time > currentTime) - 1;
+    if (idx === -2) idx = lyricGroups.length - 1;
     return Math.max(0, idx);
-  }, [currentTime, parsedLyrics]);
+  }, [currentTime, lyricGroups]);
 
   useEffect(() => {
     if (activeLyricRef.current && lyricContainerRef.current && activeTab === 'lyrics') {
@@ -208,15 +221,32 @@ export default function MusicClient() {
                     <div className="absolute bottom-0 left-0 right-0 h-32 md:h-40 bg-gradient-to-t from-white/40 dark:from-slate-800/60 to-transparent z-10 pointer-events-none" />
                     <div ref={lyricContainerRef} className="h-full overflow-y-auto no-scrollbar scroll-smooth relative px-4 md:px-6 lyric-mask-container">
                         <div className="py-[30vh] md:py-[35vh] flex flex-col gap-4 md:gap-6 text-center lg:px-10">
-                            {parsedLyrics.length > 0 ? (
-                              parsedLyrics.map((line: any, index: number) => {
+                            {lyricGroups.length > 0 ? (
+                              lyricGroups.map((group: any, index: number) => {
                                 const isActive = index === activeLyricIndex;
                                 return (
                                   <div key={index} ref={isActive ? activeLyricRef : null}
                                     className={`transition-all duration-700 cursor-pointer px-2 md:px-4 rounded-2xl ${isActive ? 'opacity-100 scale-105 py-2 md:py-3 bg-white/10' : 'opacity-20 hover:opacity-40'}`}
-                                    onClick={() => duration > 0 && handleSeek({ target: { value: String((line.time / duration) * 100) } } as any)}
+                                    onClick={() => duration > 0 && handleSeek({ target: { value: String((group.time / duration) * 100) } } as any)}
                                   >
-                                    <p className={`font-black tracking-tight leading-relaxed transition-all duration-700 ${isActive ? 'text-lg md:text-2xl text-indigo-600 dark:text-indigo-400' : 'text-sm md:text-lg text-slate-700 dark:text-slate-300'}`} style={isActive ? { textShadow: '0 0 20px rgba(99,102,241,0.15)' } : {}}>{line.text}</p>
+                                    {group.lines.map((text: string, lineIndex: number) => {
+                                      const isTranslation = lineIndex > 0;
+                                      const activeClass = isTranslation
+                                        ? 'text-sm md:text-base text-indigo-500/80 dark:text-indigo-300/80 mt-1'
+                                        : 'text-lg md:text-2xl text-indigo-600 dark:text-indigo-400';
+                                      const inactiveClass = isTranslation
+                                        ? 'text-xs md:text-sm text-slate-600 dark:text-slate-400'
+                                        : 'text-sm md:text-lg text-slate-700 dark:text-slate-300';
+                                      return (
+                                        <p
+                                          key={lineIndex}
+                                          className={`font-black tracking-tight leading-relaxed transition-all duration-700 ${isActive ? activeClass : inactiveClass}`}
+                                          style={isActive && !isTranslation ? { textShadow: '0 0 20px rgba(99,102,241,0.15)' } : {}}
+                                        >
+                                          {text}
+                                        </p>
+                                      );
+                                    })}
                                   </div>
                                 );
                               })

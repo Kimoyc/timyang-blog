@@ -63,7 +63,7 @@ interface MusicContextType {
 const MusicContext = createContext<MusicContextType | null>(null);
 const localPlaylist = siteConfig.localMusic.map((song) => ({
   ...song,
-  lrcUrl: null,
+  lrcUrl: song.lrcUrl || null,
   lyrics: [],
 }));
 
