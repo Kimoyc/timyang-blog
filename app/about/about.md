@@ -3,7 +3,7 @@ title: 关于我
 date: '2026-12-31'
 tags: []
 mood: ''
-cover: /images/about-cover.jpg
+cover: /images/wallpaper-4.jpg
 description: ''
 ---
 
