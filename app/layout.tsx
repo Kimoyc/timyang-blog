@@ -29,9 +29,10 @@ const notoSerif = Noto_Serif_SC({
 export const metadata: Metadata = {
   title: siteConfig.title,
   description: siteConfig.bio,
+  appleWebApp: { capable: true, title: siteConfig.title },
   icons: {
     icon: siteConfig.faviconUrl,
-    apple: siteConfig.faviconUrl,
+    apple: '/pwa/apple-touch-icon.png',
   },
 };
 
