@@ -9,9 +9,9 @@ description: ''
 
 个人简介
 
-你好，我是 Timyang。
+你好，我是 Kimoyc。
 
-欢迎来到 Timyang 的小站。
+欢迎来到 Kimoyc 的小站。
 
 这里会记录我的学习、生活与一些想法，内容会慢慢补充。
 
