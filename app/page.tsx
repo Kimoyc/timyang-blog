@@ -17,6 +17,7 @@ import LyricBar from '../components/LyricBar';
 import { ToastProvider } from '../components/ToastProvider';
 
 import LatestPostsCarousel from '../components/LatestPostsCarousel';
+import LatestComments from '../components/LatestComments';
 import DanmakuBackground from '../components/DanmakuBackground';
 
 function formatUpdateTime(dateString: string) {
@@ -91,7 +92,7 @@ export default function Home() {
               {/* 歌词栏 */}
               <div className="w-full mt-[-10px]"><LyricBar/></div>
 
-              {/* 第二行：文章轮播 + 照片墙 + 主题切换 */}
+              {/* 第二行：文章轮播 + 照片墙 + 最近评论 + 主题切换 */}
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 w-full">
 
                 {/* 左侧：文章轮播 (电脑端占4列，手机端排最上面) */}
@@ -112,9 +113,15 @@ export default function Home() {
                     </div>
                   </Link>
 
-                  {/* 主题切换器 */}
-                  <div className="w-full flex-1 min-h-[160px]">
-                    <ThemeToggleBlock />
+                  {/* 底层网格：最近评论 + 主题切换器 */}
+                  {/* 手机上单列，平板上分3列比例分布 */}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 w-full flex-1">
+                    <div className="sm:col-span-2 flex flex-col min-h-[200px]">
+                      <LatestComments />
+                    </div>
+                    <div className="sm:col-span-1 flex flex-col min-h-[120px]">
+                      <ThemeToggleBlock />
+                    </div>
                   </div>
 
                 </div>
