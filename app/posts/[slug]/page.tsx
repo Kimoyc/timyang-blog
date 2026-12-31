@@ -2,7 +2,6 @@ import contentFiles from "../../../workers-content.json";
 const workerContent: Record<string, Record<string, string>> = contentFiles;
 import matter from 'gray-matter';
 import { renderMarkdown } from '../../../lib/renderMarkdown.mjs';
-import Link from 'next/link';
 import { connection } from 'next/server';
 import { notFound } from 'next/navigation';
 import { getBindings } from '../../../lib/momentsStore';
@@ -140,22 +139,10 @@ async function getPostData(slug: string) {
   };
 }
 
-function getRecentPosts(currentSlug: string, removed: Set<string>) {
-  const fileNames = Object.keys(workerContent.posts);
-  if (!fileNames) return [];
-  return fileNames.map(f => {
-    const s = f.replace(/\.md$/, '');
-    const c = workerContent.posts[f];
-    const { data } = matter(c);
-    return { slug: s, title: data.title || '无标题', date: data.date };
-  }).filter(p => p.slug !== currentSlug && !removed.has(p.slug)).slice(0, 3);
-}
-
 export default async function Post({ params }: { params: Promise<{ slug: string }> }) {
   await connection();
   const resolvedParams = await params;
   const postData = await getPostData(resolvedParams.slug);
-  const recentPosts = getRecentPosts(resolvedParams.slug, postData.removed);
 
   return (
     <div className="min-h-screen relative pb-20">
@@ -324,18 +311,6 @@ export default async function Post({ params }: { params: Promise<{ slug: string 
             </div>
 
             <SidebarLyric />
-
-            <div className="bg-white/60 dark:bg-slate-800/50 backdrop-blur-xl rounded-3xl p-6 border border-white/40 dark:border-white/10 shadow-xl">
-              <h3 className="font-black text-slate-900 dark:text-white mb-4 border-l-4 border-indigo-500 pl-2 text-sm">RECOMMENDED</h3>
-              <div className="space-y-4">
-                {recentPosts.map(p => (
-                  <Link key={p.slug} href={`/posts/${p.slug}`} className="group block">
-                    <h4 className="text-sm font-bold text-slate-800 dark:text-slate-200 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors line-clamp-1">{p.title}</h4>
-                    <p className="text-[10px] text-slate-400 dark:text-slate-500 mt-1 font-bold uppercase">{p.date}</p>
-                  </Link>
-                ))}
-              </div>
-            </div>
 
             {postData.toc.length > 0 && (
               <ClientTOC toc={postData.toc} />
