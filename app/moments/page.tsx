@@ -5,13 +5,16 @@ import Navbar from '../../components/Navbar';
 import PageTransition from '../../components/PageTransition';
 import MomentList from './MomentList';
 import { siteConfig } from '../../siteConfig';
+import { connection } from 'next/server';
+import { getMomentsSnapshot } from '../../lib/momentsStore';
 
 export const metadata = {
   title: "说说 | " + siteConfig.title,
   description: "生活动态与瞬间记录",
 };
 
-export default function MomentsPage() {
+export default async function MomentsPage() {
+  await connection();
   let allMoments: any[] = [];
 
   try {
@@ -29,7 +32,7 @@ export default function MomentsPage() {
           const { data, content } = matter(fs.readFileSync(fullPath, 'utf8'));
 
           allMoments.push({
-            id: fileName.replace(/\.md$/, ''),
+            id: `file-${fileName.replace(/\.md$/, '')}`,
             date: data.date || '1970-01-01',
             location: data.location || '',
             images: data.images || [],
@@ -44,6 +47,17 @@ export default function MomentsPage() {
 
   } catch (e) {
     console.error("读取说说数据失败:", e);
+  }
+
+  try {
+    const snapshot = await getMomentsSnapshot();
+    if (snapshot) {
+      const removed = new Set(snapshot.removedIds);
+      allMoments = [...allMoments.filter(({ id }) => !removed.has(id)), ...snapshot.moments];
+    }
+  } catch (error) {
+    console.error('读取线上说说失败:', error);
+    if (process.env.NODE_ENV === 'production') allMoments = [];
   }
 
   return (

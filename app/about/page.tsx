@@ -12,6 +12,8 @@ import Navbar from '../../components/Navbar';
 import PageTransition from '../../components/PageTransition';
 import AboutClient from '../../components/AboutClient';
 import { Suspense } from 'react';
+import { connection } from 'next/server';
+import { getMomentsSnapshot } from '../../lib/momentsStore';
 
 function getDirActivities(dirName: string, typeLabel: '文章' | '杂谈' | '说说', linkPrefix: string) {
   const dirPath = path.join(process.cwd(), dirName);
@@ -33,6 +35,7 @@ function getDirActivities(dirName: string, typeLabel: '文章' | '杂谈' | '说
 }
 
 export default async function AboutPage() {
+  await connection();
   const fullPath = path.join(process.cwd(), 'app', 'about', 'about.md');
   let contentHtml = "博主很懒，还没有写自我介绍哦...";
   let coverImage = "/images/about-cover.jpg";
@@ -72,7 +75,17 @@ export default async function AboutPage() {
 
   const posts = getDirActivities('posts', '文章', 'posts');
   const chatters = getDirActivities('chatters', '杂谈', 'chatter');
-  const moments = getDirActivities('moments', '说说', 'moments');
+  let moments = getDirActivities('moments', '说说', 'moments');
+  try {
+    const snapshot = await getMomentsSnapshot();
+    if (snapshot) {
+      const removed = new Set(snapshot.removedIds);
+      moments = moments.filter(({ id }) => !removed.has(`file-${id.slice('moments-'.length, -3)}`));
+    }
+  } catch (error) {
+    console.error('读取已删除说说失败:', error);
+    if (process.env.NODE_ENV === 'production') moments = [];
+  }
 
   const allActivities = [...posts, ...chatters, ...moments].sort((a, b) => {
     return new Date(b.date).getTime() - new Date(a.date).getTime();

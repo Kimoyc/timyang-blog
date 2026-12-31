@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useMemo, type FormEvent } from 'react';
+import { useState, useMemo, type FormEvent } from 'react';
 import { motion, AnimatePresence, LayoutGroup } from 'framer-motion';
 import { MapPin, Clock, Sparkles, Search, ArrowDownAZ, ArrowUpZA, ChevronLeft, ChevronRight, Ghost } from 'lucide-react';
 
@@ -25,24 +25,39 @@ export default function MomentList({ moments, authorName, avatarUrl }: any) {
   const [editing, setEditing] = useState(false);
   const [sending, setSending] = useState(false);
   const [publishStatus, setPublishStatus] = useState('');
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [deletedIds, setDeletedIds] = useState<string[]>([]);
+  const [deleteError, setDeleteError] = useState('');
 
-  useEffect(() => {
-    const controller = new AbortController();
-    async function loadPublished() {
-      try {
-        const response = await fetch('/api/moments', { signal: controller.signal });
-        if (!response.ok) throw new Error('Unable to load published moments');
-        const result: { moments: PublishedMoment[] } = await response.json();
-        setPublished((previous) => Array.from(new Map(
-          [...result.moments, ...previous].map((moment) => [moment.id, moment]),
-        ).values()));
-      } catch {
-        if (!controller.signal.aborted) setPublishStatus('线上说说暂时无法加载。');
+  async function deleteMoment(event: FormEvent<HTMLFormElement>, id: string) {
+    event.preventDefault();
+    if (sending) return;
+    const pinField = event.currentTarget.elements.namedItem('pin') as HTMLInputElement;
+    const pin = pinField.value;
+    pinField.value = '';
+    setSending(true);
+    setDeleteError('');
+    setPublishStatus('');
+    try {
+      const response = await fetch('/api/moments', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id, pin }),
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        setDeleteError(result.error || '删除失败，请稍后重试。');
+        return;
       }
+      setDeletedIds((previous) => [...previous, id]);
+      setDeletingId(null);
+      setPublishStatus('说说已删除。');
+    } catch {
+      setDeleteError('删除失败，请稍后重试。');
+    } finally {
+      setSending(false);
     }
-    void loadPublished();
-    return () => controller.abort();
-  }, []);
+  }
 
   async function publishMoment(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -77,7 +92,7 @@ export default function MomentList({ moments, authorName, avatarUrl }: any) {
   }
 
   const processedMoments = useMemo(() => {
-    let result = [...(moments ?? []), ...published];
+    let result = [...(moments ?? []), ...published].filter(({ id }) => !deletedIds.includes(id));
 
     if (searchQuery.trim()) {
       const query = searchQuery.trim().toLowerCase();
@@ -93,7 +108,7 @@ export default function MomentList({ moments, authorName, avatarUrl }: any) {
       return sortOrder === 'desc' ? timeB - timeA : timeA - timeB;
     });
     return result;
-  }, [moments, published, searchQuery, sortOrder]);
+  }, [moments, published, deletedIds, searchQuery, sortOrder]);
 
   const nextImg = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -179,7 +194,31 @@ export default function MomentList({ moments, authorName, avatarUrl }: any) {
             </span>
           )}
         </div>
+        <button
+          type="button"
+          disabled={sending}
+          aria-expanded={deletingId === moment.id}
+          onClick={() => {
+            setDeletingId(deletingId === moment.id ? null : moment.id);
+            setDeleteError('');
+          }}
+          className="rounded-lg px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-500/10 disabled:opacity-50 dark:text-rose-300"
+        >
+          {deletingId === moment.id ? '取消删除' : '删除'}
+        </button>
       </div>
+      {deletingId === moment.id && (
+        <form className="mt-4 border-t border-slate-200/60 pt-4 text-sm dark:border-white/10" onSubmit={(event) => deleteMoment(event, moment.id)}>
+          <label className="block max-w-xs font-semibold text-slate-800 dark:text-slate-100">
+            输入发布密码以删除这条说说
+            <input className={publishField} name="pin" type="password" inputMode="numeric" autoComplete="off" required pattern="[0-9]{6}" maxLength={6} />
+          </label>
+          <button type="submit" disabled={sending} className="mt-3 rounded-xl bg-rose-700 px-4 py-2 font-bold text-white hover:bg-rose-800 disabled:opacity-50">
+            {sending ? '正在核验…' : '确认删除'}
+          </button>
+          {deleteError && <p role="alert" className="mt-2 text-rose-700 dark:text-rose-300">{deleteError}</p>}
+        </form>
+      )}
     </motion.div>
   );
 

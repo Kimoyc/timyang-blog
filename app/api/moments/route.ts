@@ -1,58 +1,29 @@
 import { timingSafeEqual } from 'node:crypto';
-import { getCloudflareContext } from '@opennextjs/cloudflare';
-
-type Moment = { id: string; date: string; content: string; location: string };
-type Statement = {
-  bind(...values: (string | number)[]): Statement;
-  first<T>(): Promise<T | null>;
-  all<T>(): Promise<{ results: T[] }>;
-};
-type Database = { prepare(sql: string): Statement; batch(statements: Statement[]): Promise<unknown> };
+import { getBindings, withTables, getMomentsSnapshot, type Moment } from '../../../lib/momentsStore';
 
 const pinPattern = /^[0-9]{6}$/;
-const unavailable = () => Response.json({ error: '说说发布服务暂不可用。' }, { status: 503 });
-
-async function getBindings() {
-  const { env } = await getCloudflareContext({ async: true });
-  return env as typeof env & { COMMENTS_DB?: Database; MOMENTS_PUBLISH_PIN?: string };
-}
-
-async function withTables<T>(db: Database, operation: () => Promise<T>): Promise<T> {
-  try {
-    return await operation();
-  } catch (error) {
-    if (!/no such table:\s*(?:main\.)?(published_moments|moment_publish_limit)\b/i.test(String(error))) throw error;
-    await db.batch([
-      db.prepare('CREATE TABLE IF NOT EXISTS published_moments (id TEXT PRIMARY KEY, date TEXT NOT NULL, content TEXT NOT NULL, location TEXT NOT NULL)'),
-      db.prepare('CREATE TABLE IF NOT EXISTS moment_publish_limit (id INTEGER PRIMARY KEY, window_start INTEGER NOT NULL, attempts INTEGER NOT NULL)'),
-    ]);
-    return operation();
-  }
-}
+const unavailable = () => Response.json({ error: '说说服务暂不可用。' }, { status: 503 });
 
 export async function GET() {
   try {
-    const { COMMENTS_DB: db } = await getBindings();
-    if (!db) return unavailable();
-    const { results } = await withTables(db, () => db.prepare(
-      'SELECT id, date, content, location FROM published_moments ORDER BY date DESC',
-    ).all<Moment>());
-    return Response.json({ moments: results }, { headers: { 'Cache-Control': 'no-store' } });
+    const snapshot = await getMomentsSnapshot();
+    if (!snapshot) return unavailable();
+    return Response.json({ moments: snapshot.moments }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {
     console.error('Unable to read published moments', error);
     return unavailable();
   }
 }
 
-export async function POST(request: Request) {
+async function mutateMoment(request: Request, deleting: boolean) {
   if (request.headers.get('origin') !== new URL(request.url).origin) {
-    return Response.json({ error: '请在本站发布说说。' }, { status: 403 });
+    return Response.json({ error: '请在本站操作说说。' }, { status: 403 });
   }
   if (request.headers.get('content-type')?.split(';')[0] !== 'application/json') {
     return Response.json({ error: '请求格式无效。' }, { status: 415 });
   }
 
-  let input: { pin?: unknown; content?: unknown; location?: unknown } | null;
+  let input: { pin?: unknown; content?: unknown; location?: unknown; id?: unknown } | null;
   try {
     const reader = request.body?.getReader();
     const decoder = new TextDecoder();
@@ -78,7 +49,13 @@ export async function POST(request: Request) {
   const pin = typeof input?.pin === 'string' ? input.pin : '';
   const content = typeof input?.content === 'string' ? input.content.trim() : '';
   const location = typeof input?.location === 'string' ? input.location.trim() : '';
-  if (!pinPattern.test(pin) || !content || content.length > 2000 || location.length > 80) {
+  const id = typeof input?.id === 'string' ? input.id : '';
+  const fileId = id.startsWith('file-') ? id.slice(5) : '';
+  const isPublishedId = /^published-[a-f0-9-]{36}$/.test(id);
+  if (deleting && (!pinPattern.test(pin) || (!isPublishedId && (!fileId || fileId.length > 255)))) {
+    return Response.json({ error: '说说编号或六位数字密码无效。' }, { status: 400 });
+  }
+  if (!deleting && (!pinPattern.test(pin) || !content || content.length > 2000 || location.length > 80)) {
     return Response.json({ error: '请填写正文和 6 位数字密码。正文最多 2000 字，地点最多 80 字。' }, { status: 400 });
   }
 
@@ -102,7 +79,18 @@ export async function POST(request: Request) {
     }
 
     if (!timingSafeEqual(Buffer.from(pin), Buffer.from(secret))) {
-      return Response.json({ error: '发布密码不正确。' }, { status: 403 });
+      return Response.json({ error: '密码不正确。' }, { status: 403 });
+    }
+
+    if (deleting) {
+      if (isPublishedId) {
+        await db.prepare('DELETE FROM published_moments WHERE id = ? RETURNING id').bind(id).first();
+      } else {
+        await withTables(db, () => db.prepare(
+          'INSERT OR IGNORE INTO removed_file_moments (id) VALUES (?) RETURNING id',
+        ).bind(fileId).first());
+      }
+      return Response.json({ id });
     }
 
     const moment = await db.prepare(
@@ -110,7 +98,15 @@ export async function POST(request: Request) {
     ).bind(`published-${crypto.randomUUID()}`, new Date().toISOString(), content, location).first<Moment>();
     return Response.json({ moment }, { status: 201 });
   } catch (error) {
-    console.error('Unable to publish moment', error);
+    console.error('Unable to update moment', error);
     return unavailable();
   }
+}
+
+export function POST(request: Request) {
+  return mutateMoment(request, false);
+}
+
+export function DELETE(request: Request) {
+  return mutateMoment(request, true);
 }
