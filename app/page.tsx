@@ -2,6 +2,8 @@ import fs from "../workers-content-fs";
 import path from 'path';
 import matter from 'gray-matter';
 import Link from 'next/link';
+import { connection } from 'next/server';
+import { getPublishedArticles } from '../lib/articleEdits';
 
 import Navbar from '../components/Navbar';
 import DailyBriefing from '../components/DailyBriefing';
@@ -35,7 +37,8 @@ function formatUpdateTime(dateString: string) {
   } catch { return dateString; }
 }
 
-export default function Home() {
+export default async function Home() {
+  await connection();
   const postsDirectory = path.join(process.cwd(), 'posts');
   let allPosts: any[] = [];
   try {
@@ -62,6 +65,20 @@ export default function Home() {
       });
     }
   } catch (e) {}
+  try {
+    const { published, removed } = await getPublishedArticles();
+    allPosts = allPosts.filter(({ slug }) => !removed.has(slug));
+    allPosts.push(...published.map((article) => ({
+      ...article,
+      description: '',
+      content: '',
+      cover: siteConfig.defaultPostCover,
+      formattedDate: formatUpdateTime(article.date),
+    })));
+    allPosts.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime() || b.slug.localeCompare(a.slug));
+  } catch (error) {
+    console.error('读取在线发布文章失败', error);
+  }
   const top5Posts = allPosts.length > 0 ? allPosts.slice(0, 5) : [{ slug: 'none', title: '暂无文章', description: '快去写第一篇吧！', cover: siteConfig.defaultPostCover, date: '', formattedDate: '' }];
 
   const realPhotoCount = albums.reduce((total, album) => total + album.photos.length, 0);

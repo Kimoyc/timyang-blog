@@ -6,8 +6,8 @@ import Link from 'next/link';
 import { connection } from 'next/server';
 import { notFound } from 'next/navigation';
 import { getBindings } from '../../../lib/momentsStore';
-import { withArticleEdits } from '../../../lib/articleEdits';
-import ArticleEditor from './ArticleEditor';
+import { withArticleEdits, withPublishedArticles, type PublishedArticle } from '../../../lib/articleEdits';
+import ArticleEditor from '../../timeline/ArticleEditor';
 
 
 // 引入高亮主题
@@ -60,19 +60,35 @@ function extractToc(content: string) {
 
 async function getPostData(slug: string) {
   const fileContents = workerContent.posts[slug + ".md"];
-  if (typeof fileContents !== 'string') notFound();
-  let { data, content } = matter(fileContents);
+  const isFile = typeof fileContents === 'string';
+  let { data, content } = matter(isFile ? fileContents : '');
+  let removed = new Set<string>();
   try {
     const { COMMENTS_DB: db } = await getBindings();
     if (db) {
+      const { results } = await withPublishedArticles(db, () => db.prepare(
+        'SELECT slug FROM removed_articles',
+      ).all<{ slug: string }>());
+      removed = new Set(results.map((row) => row.slug));
+    }
+    if (db && isFile && !removed.has(slug)) {
       const edit = await withArticleEdits(db, () => db.prepare(
         'SELECT content FROM article_edits WHERE slug = ?',
       ).bind(slug).first<{ content: string }>());
       if (edit) content = edit.content;
+    } else if (db && !removed.has(slug) && /^article-[0-9a-f-]{36}$/.test(slug)) {
+      const article = await withPublishedArticles(db, () => db.prepare(
+        'SELECT title, content, date FROM published_articles WHERE slug = ?',
+      ).bind(slug).first<PublishedArticle>());
+      if (article) {
+        data = { title: article.title, date: article.date };
+        content = article.content;
+      }
     }
   } catch (error) {
     console.error('Unable to read article edit', error);
   }
+  if (removed.has(slug) || (!isFile && !data.title)) notFound();
   const source = content;
 
   // ==========================================
@@ -107,6 +123,7 @@ async function getPostData(slug: string) {
   return {
     slug,
     source,
+    removed,
     contentHtml: processedContent.toString(),
     toc: extractToc(content),
     title: data.title,
@@ -116,7 +133,7 @@ async function getPostData(slug: string) {
   };
 }
 
-function getRecentPosts(currentSlug: string) {
+function getRecentPosts(currentSlug: string, removed: Set<string>) {
   const fileNames = Object.keys(workerContent.posts);
   if (!fileNames) return [];
   return fileNames.map(f => {
@@ -124,14 +141,14 @@ function getRecentPosts(currentSlug: string) {
     const c = workerContent.posts[f];
     const { data } = matter(c);
     return { slug: s, title: data.title || '无标题', date: data.date };
-  }).filter(p => p.slug !== currentSlug).slice(0, 3);
+  }).filter(p => p.slug !== currentSlug && !removed.has(p.slug)).slice(0, 3);
 }
 
 export default async function Post({ params }: { params: Promise<{ slug: string }> }) {
   await connection();
   const resolvedParams = await params;
   const postData = await getPostData(resolvedParams.slug);
-  const recentPosts = getRecentPosts(resolvedParams.slug);
+  const recentPosts = getRecentPosts(resolvedParams.slug, postData.removed);
 
   return (
     <div className="min-h-screen relative pb-20">
@@ -152,7 +169,6 @@ export default async function Post({ params }: { params: Promise<{ slug: string 
                   {postData.title}
                 </h1>
 
-                <ArticleEditor slug={postData.slug} source={postData.source} />
 
                 <div className="flex flex-wrap items-center gap-2 md:gap-3">
                   <div className="flex items-center gap-1.5 md:gap-2 text-indigo-700 dark:text-indigo-400 font-bold bg-white/30 dark:bg-slate-900/50 px-3 md:px-4 py-1.5 md:py-2 rounded-full w-max text-xs md:text-sm transition-colors duration-700 shadow-sm border border-white/20 dark:border-white/5">
@@ -283,6 +299,9 @@ export default async function Post({ params }: { params: Promise<{ slug: string 
                   dangerouslySetInnerHTML={{ __html: postData.contentHtml }}
                 />
               </div>
+              <footer className="mt-8 border-t border-slate-300/50 pt-5 dark:border-slate-700">
+                <ArticleEditor slug={postData.slug} source={postData.source} />
+              </footer>
 
             </div>
           </article>
@@ -320,5 +339,3 @@ export default async function Post({ params }: { params: Promise<{ slug: string 
     </div>
   );
 }
-
-export const dynamicParams = false;

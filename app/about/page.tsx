@@ -14,6 +14,7 @@ import AboutClient from '../../components/AboutClient';
 import { Suspense } from 'react';
 import { connection } from 'next/server';
 import { getMomentsSnapshot } from '../../lib/momentsStore';
+import { getPublishedArticles } from '../../lib/articleEdits';
 
 function getDirActivities(dirName: string, typeLabel: '文章' | '说说', linkPrefix: string) {
   const dirPath = path.join(process.cwd(), dirName);
@@ -73,7 +74,13 @@ export default async function AboutPage() {
     console.error("读取 about.md 失败", e);
   }
 
-  const posts = getDirActivities('posts', '文章', 'posts');
+  let posts = getDirActivities('posts', '文章', 'posts');
+  try {
+    const { removed } = await getPublishedArticles();
+    posts = posts.filter(({ url }) => !removed.has(url.slice('/posts/'.length)));
+  } catch (error) {
+    console.error('读取已删除文章失败:', error);
+  }
   let moments = getDirActivities('moments', '说说', 'moments');
   try {
     const snapshot = await getMomentsSnapshot();

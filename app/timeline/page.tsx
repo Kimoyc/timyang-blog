@@ -5,6 +5,8 @@ import Navbar from '../../components/Navbar';
 import PageTransition from '../../components/PageTransition';
 import { siteConfig } from '../../siteConfig';
 import TimelineClient from '../../components/TimelineClient';
+import { connection } from 'next/server';
+import { getPublishedArticles } from '../../lib/articleEdits';
 // 🌟 1. 引入 ToastProvider 喵！
 import { ToastProvider } from '../../components/ToastProvider';
 
@@ -12,7 +14,8 @@ export const metadata = {
   title: "文章 | " + siteConfig.title,
 };
 
-export default function Timeline() {
+export default async function Timeline() {
+  await connection();
   const postsDirectory = path.join(process.cwd(), 'posts');
   let posts: any[] = [];
   let tagCounts: Record<string, number> = {};
@@ -29,10 +32,6 @@ export default function Timeline() {
         const { data } = matter(fileContents);
 
         const postTags = data.tags && Array.isArray(data.tags) ? data.tags : ['未分类'];
-
-        postTags.forEach(tag => {
-          tagCounts[tag] = (tagCounts[tag] || 0) + 1;
-        });
 
         posts.push({
           slug,
@@ -53,6 +52,22 @@ export default function Timeline() {
     console.error("读取文章列表失败", e);
   }
 
+  try {
+    const { published, removed } = await getPublishedArticles();
+    posts = posts.filter(({ slug }) => !removed.has(slug));
+    for (const article of published) {
+      posts.push({
+        ...article, description: '', tags: ['未分类'], cover: siteConfig.defaultPostCover,
+      });
+    }
+    posts.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime() || b.slug.localeCompare(a.slug));
+  } catch (error) {
+    console.error('读取在线发布文章失败', error);
+  }
+
+  for (const post of posts) {
+    for (const tag of post.tags) tagCounts[tag] = (tagCounts[tag] || 0) + 1;
+  }
   const tagsArray = Object.keys(tagCounts)
     .map(name => ({ name, count: tagCounts[name] }))
     .sort((a, b) => b.count - a.count);

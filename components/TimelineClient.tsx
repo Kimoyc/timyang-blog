@@ -2,6 +2,7 @@
 
 import { useState, useMemo, useRef, useEffect } from 'react';
 import TimelineNode from './TimelineNode';
+import ArticleEditor from '../app/timeline/ArticleEditor';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Search, Sparkles, LayoutGrid, ListTree, Calendar, Hash, ArrowUp } from 'lucide-react';
 import Link from 'next/link';
@@ -83,6 +84,7 @@ export default function TimelineClient({ posts: initialPosts, tags }: { posts: a
         <p className="text-slate-500 dark:text-slate-400 font-medium flex items-center justify-center gap-2 italic">
           <Sparkles size={16} className="text-indigo-500" /> 总计 {posts.length} 篇研究记录
         </p>
+        <div className="mx-auto mt-5 max-w-2xl"><ArticleEditor /></div>
       </div>
 
       <div className="flex flex-col items-center gap-8 mb-16 relative z-[99]">
