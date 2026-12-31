@@ -48,9 +48,9 @@ export const siteConfig = {
     github: "",
     gitee: "",
     google: "",
-    email: "",
+    email: "tytimyang26@gmail.com",
     qq: "372822490",
-    wechat: "",
+    wechat: "Yangct200702",
   },
   counts: {
     photos: 0, // 照片墙数量可以手动写死或动态计算
