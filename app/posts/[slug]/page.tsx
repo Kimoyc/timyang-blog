@@ -177,6 +177,11 @@ export default async function Post({ params }: { params: Promise<{ slug: string 
                     </div>
                   ))}
                 </div>
+                {postData.toc.length >= 2 && (
+                  <div className="mt-5 lg:hidden">
+                    <ClientTOC toc={postData.toc} embedded />
+                  </div>
+                )}
               </header>
 
               <div className="relative">
@@ -316,8 +321,10 @@ export default async function Post({ params }: { params: Promise<{ slug: string 
 
             <SidebarLyric />
 
-            {postData.toc.length > 0 && (
-              <ClientTOC toc={postData.toc} />
+            {postData.toc.length >= 2 && (
+              <div className="hidden lg:block">
+                <ClientTOC toc={postData.toc} />
+              </div>
             )}
           </aside>
         </main>

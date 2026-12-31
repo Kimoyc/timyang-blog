@@ -39,7 +39,7 @@ const getDisplayText = (rawText: string) => {
   return cleanMarkdownHeading(rawText);
 };
 
-export default function ClientTOC({ toc }: { toc: TocItem[] }) {
+export default function ClientTOC({ toc, embedded = false }: { toc: TocItem[]; embedded?: boolean }) {
   const [activeId, setActiveId] = useState<string>("");
 
   useEffect(() => {
@@ -118,10 +118,14 @@ export default function ClientTOC({ toc }: { toc: TocItem[] }) {
     setActiveId(id);
   };
 
-  if (!toc || toc.length === 0) return null;
+  if (!toc || toc.length < 2) return null;
 
   return (
-    <div className="bg-white/60 dark:bg-slate-800/50 backdrop-blur-xl rounded-3xl p-6 border border-white/40 dark:border-white/10 shadow-xl sticky top-28 transition-colors duration-700 max-h-[75vh] overflow-y-auto custom-scrollbar">
+    <div className={`border border-white/40 bg-white/60 backdrop-blur-xl transition-colors duration-700 dark:border-white/10 dark:bg-slate-800/50 ${
+      embedded
+        ? 'rounded-2xl p-4'
+        : 'sticky top-28 max-h-[75vh] overflow-y-auto custom-scrollbar rounded-3xl p-6 shadow-xl'
+    }`}>
       <h3 className="font-black text-slate-900 dark:text-white mb-4 border-l-4 border-indigo-500 pl-2 text-sm uppercase tracking-widest">
         Table of Contents
       </h3>
