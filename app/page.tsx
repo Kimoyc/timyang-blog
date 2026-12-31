@@ -20,7 +20,7 @@ import { albums } from '../data/albums';
 import LyricBar from '../components/LyricBar';
 import { ToastProvider } from '../components/ToastProvider';
 
-import LatestPostsCarousel from '../components/LatestPostsCarousel';
+import LatestPostsList from '../components/LatestPostsList';
 import LatestComments from '../components/LatestComments';
 import DanmakuBackground from '../components/DanmakuBackground';
 
@@ -86,7 +86,7 @@ export default async function Home() {
   } catch (error) {
     console.error('读取在线发布文章失败', error);
   }
-  const top5Posts = allPosts.length > 0 ? allPosts.slice(0, 5) : [{ slug: 'none', title: '暂无文章', description: '快去写第一篇吧！', cover: siteConfig.defaultPostCover, date: '', formattedDate: '' }];
+  const latestPosts = allPosts.slice(0, 3);
 
   let wallPhotoCount = 0;
   try {
@@ -122,12 +122,12 @@ export default async function Home() {
               {/* 歌词栏 */}
               <div className="w-full mt-[-10px]"><LyricBar/></div>
 
-              {/* 第二行：文章轮播 + 照片墙 + 最近评论 + 主题切换 */}
+              {/* 第二行：最近文章列表 + 照片墙 + 博客动态 + 主题切换 */}
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 w-full">
 
-                {/* 左侧：文章轮播 (电脑端占4列，手机端排最上面) */}
+                {/* 左侧：最近文章列表 (电脑端占4列，手机端排最上面) */}
                 <div className="col-span-1 lg:col-span-4 flex flex-col min-h-[300px]">
-                  <LatestPostsCarousel posts={top5Posts} />
+                  <LatestPostsList posts={latestPosts} />
                 </div>
 
                 {/* 右侧：组合面板 (电脑端占8列) */}
