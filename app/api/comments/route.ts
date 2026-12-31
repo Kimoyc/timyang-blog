@@ -128,7 +128,7 @@ export async function POST(request: Request) {
   const name = typeof input?.name === 'string' ? input.name.trim() : '';
   const body = typeof input?.body === 'string' ? input.body.trim() : '';
   const requestedType = typeof input?.targetType === 'string' ? input.targetType.trim().toLowerCase() : 'general';
-  const targetType = requestedType === 'moment' || requestedType === 'post' ? requestedType : 'general';
+  const targetType = requestedType === 'moment' || requestedType === 'post' || requestedType === 'photo' ? requestedType : 'general';
   const targetId = targetType === 'general' ? '' : typeof input?.targetId === 'string' ? input.targetId.trim() : '';
   const rawTitle = typeof input?.targetTitle === 'string' ? input.targetTitle.replace(/\s+/g, ' ').trim() : '';
   const targetTitle = targetType === 'general' ? '博客留言' : rawTitle.slice(0, 120);

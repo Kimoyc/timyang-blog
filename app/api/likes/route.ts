@@ -9,7 +9,7 @@ type Statement = {
 type Database = { prepare(query: string): Statement; batch(statements: Statement[]): Promise<unknown> };
 type LikeRow = { count: number };
 
-const targetTypes = new Set(['moment', 'post']);
+const targetTypes = new Set(['moment', 'post', 'photo']);
 const visitorPattern = /^[A-Za-z0-9_-]{1,80}$/;
 
 async function getDatabase() {
@@ -40,7 +40,7 @@ function unavailable() {
   return Response.json({ error: '点赞服务暂不可用，请稍后再试。' }, { status: 503 });
 }
 
-function validTarget(type: string | null, id: string | null): type is 'moment' | 'post' {
+function validTarget(type: string | null, id: string | null): type is 'moment' | 'post' | 'photo' {
   return Boolean(type && id && targetTypes.has(type) && id.length <= 200 && !/[\u0000-\u001F]/.test(id));
 }
 

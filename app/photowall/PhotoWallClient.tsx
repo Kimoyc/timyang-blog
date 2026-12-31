@@ -6,6 +6,7 @@ import PageTransition from '../../components/PageTransition';
 import { albums, Album } from '../../data/albums';
 import PhotoUpload, { type WallPhoto } from './PhotoUpload';
 import { base64ToBytes, thumbHashToDataURL, thumbHashToRGBA } from '../../lib/thumbhash';
+import TargetEngagement from '../../components/TargetEngagement';
 
 function WallPhotoImage({ photo }: { photo: WallPhoto }) {
   const [loaded, setLoaded] = useState(false);
@@ -128,10 +129,13 @@ export default function PhotoWallClient() {
                 {visibleWallPhotos.length > 0 && (
                   <div className="mb-12 columns-1 gap-6 space-y-6 sm:columns-2 lg:columns-3">
                     {visibleWallPhotos.map((photo) => (
-                      <button key={photo.id} type="button" onClick={() => setSelectedImage(photo)} className="block w-full cursor-zoom-in break-inside-avoid overflow-hidden rounded-2xl border border-white/40 bg-white/65 text-left shadow-lg backdrop-blur-md dark:border-white/10 dark:bg-slate-800/70">
-                        <WallPhotoImage photo={photo} />
-                        {photo.caption && <p className="whitespace-pre-wrap break-words px-4 py-3 text-sm text-slate-800 dark:text-slate-200">{photo.caption}</p>}
-                      </button>
+                      <div key={photo.id} id={`photo-${photo.id}`} className="break-inside-avoid overflow-hidden rounded-2xl border border-white/40 bg-white/65 text-left shadow-lg backdrop-blur-md scroll-mt-28 dark:border-white/10 dark:bg-slate-800/70">
+                        <button type="button" onClick={() => setSelectedImage(photo)} className="block w-full cursor-zoom-in text-left">
+                          <WallPhotoImage photo={photo} />
+                          {photo.caption && <p className="whitespace-pre-wrap break-words px-4 py-3 text-sm text-slate-800 dark:text-slate-200">{photo.caption}</p>}
+                        </button>
+                        <TargetEngagement targetType="photo" targetId={photo.id} targetTitle={photo.caption} className="mx-4 mb-3" />
+                      </div>
                     ))}
                   </div>
                 )}

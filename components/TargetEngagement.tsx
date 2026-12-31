@@ -36,9 +36,9 @@ export default function TargetEngagement({
   targetType,
   targetId,
   targetTitle,
-  className = '',
+  className = 'mt-4',
 }: {
-  targetType: 'moment' | 'post';
+  targetType: 'moment' | 'post' | 'photo';
   targetId: string;
   targetTitle?: string;
   className?: string;
@@ -142,7 +142,7 @@ export default function TargetEngagement({
   }
 
   return (
-    <div className={`mt-4 border-t border-slate-200/60 pt-4 dark:border-slate-700/60 ${className}`}>
+    <div className={`border-t border-slate-200/60 pt-4 dark:border-slate-700/60 ${className}`}>
       <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"

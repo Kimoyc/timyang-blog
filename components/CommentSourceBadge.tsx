@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { FileText, MessageCircle, MessagesSquare } from 'lucide-react';
+import { Camera, FileText, MessageCircle, MessagesSquare } from 'lucide-react';
 
 export type CommentSource = {
   targetType?: string | null;
@@ -10,18 +10,21 @@ export type CommentSource = {
 export function commentSourceHref({ targetType, targetId }: CommentSource) {
   if (targetType === 'moment' && targetId) return `/moments#moment-${encodeURIComponent(targetId)}`;
   if (targetType === 'post' && targetId) return `/posts/${encodeURIComponent(targetId)}`;
+  if (targetType === 'photo' && targetId) return `/photowall#photo-${encodeURIComponent(targetId)}`;
   return '/comments';
 }
 
 export default function CommentSourceBadge({ targetType, targetId, targetTitle, className = '' }: CommentSource & { className?: string }) {
-  const type = targetType === 'moment' || targetType === 'post' ? targetType : 'general';
+  const type = targetType === 'moment' || targetType === 'post' || targetType === 'photo' ? targetType : 'general';
   const title = (targetTitle || '').replace(/\s+/g, ' ').trim();
   const label = type === 'moment'
     ? `来自说说 · ${title || '一条说说'}`
     : type === 'post'
       ? `来自文章 · ${title || targetId || '文章'}`
+      : type === 'photo'
+        ? `来自照片墙 · ${title || '一张照片'}`
       : '来自博客留言';
-  const Icon = type === 'moment' ? MessageCircle : type === 'post' ? FileText : MessagesSquare;
+  const Icon = type === 'moment' ? MessageCircle : type === 'post' ? FileText : type === 'photo' ? Camera : MessagesSquare;
 
   return (
     <Link
