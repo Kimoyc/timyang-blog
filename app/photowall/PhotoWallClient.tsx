@@ -5,14 +5,14 @@ import Navbar from '../../components/Navbar';
 import PageTransition from '../../components/PageTransition';
 import { albums, Album } from '../../data/albums';
 import PhotoUpload, { type WallPhoto } from './PhotoUpload';
-import { base64ToThumbHash, thumbHashToDataURL, thumbHashToRGBA } from '../../lib/thumbhash';
+import { base64ToBytes, thumbHashToDataURL, thumbHashToRGBA } from '../../lib/thumbhash';
 
 function WallPhotoImage({ photo }: { photo: WallPhoto }) {
   const [loaded, setLoaded] = useState(false);
   const preview = useMemo(() => {
     if (!photo.thumbhash) return null;
     try {
-      const hash = base64ToThumbHash(photo.thumbhash);
+      const hash = base64ToBytes(photo.thumbhash);
       const { w, h } = thumbHashToRGBA(hash);
       return { ratio: w / h, src: thumbHashToDataURL(hash) };
     } catch {

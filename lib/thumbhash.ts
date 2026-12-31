@@ -228,7 +228,8 @@ export function rgbaToDataURL(w: number, h: number, rgba: Pixels): string {
     }
   }
   bytes.push((b >> 8) & 255, b & 255, (a >> 8) & 255, a & 255, 0, 0, 0, 0, 0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96, 130);
-  for (const [start, end] of [[12, 29], [37, 41 + idat]]) {
+  for (const [start, endStart] of [[12, 29], [37, 41 + idat]]) {
+    let end = endStart;
     let c = ~0;
     for (let i = start; i < end; i++) {
       c ^= bytes[i];
