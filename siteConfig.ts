@@ -34,6 +34,15 @@ export const siteConfig = {
   // 5. 首页照片墙预览图
   photoWallImage: "/images/wallpaper-1.jpg",
   cloudMusicIds: [],
+  localMusic: [
+    {
+      id: "amalee-connect",
+      title: 'Connect (From "Madoka Magica")',
+      artist: "AmaLee",
+      cover: "/music/amalee-connect.jpg",
+      src: "/music/amalee-connect.mp3",
+    },
+  ],
   social: {
     github: "",
     gitee: "",

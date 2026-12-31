@@ -61,9 +61,14 @@ interface MusicContextType {
 }
 
 const MusicContext = createContext<MusicContextType | null>(null);
+const localPlaylist = siteConfig.localMusic.map((song) => ({
+  ...song,
+  lrcUrl: null,
+  lyrics: [],
+}));
 
 export function MusicProvider({ children }: { children: ReactNode }) {
-  const [playlist, setPlaylist] = useState<any[]>([]);
+  const [playlist, setPlaylist] = useState<any[]>(localPlaylist);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -100,12 +105,15 @@ export function MusicProvider({ children }: { children: ReactNode }) {
           }));
 
         if (isMounted) {
-          if (mergedPlaylist.length > 0) setPlaylist(mergedPlaylist);
-          else setCurrentLyric("云端链路受阻");
+          if (mergedPlaylist.length > 0) setPlaylist([...localPlaylist, ...mergedPlaylist]);
+          else if (localPlaylist.length === 0) setCurrentLyric("云端链路受阻");
           setIsLoading(false);
         }
       } catch (error) {
-        if (isMounted) { setCurrentLyric("网络初始化失败"); setIsLoading(false); }
+        if (isMounted) {
+          if (localPlaylist.length === 0) setCurrentLyric("网络初始化失败");
+          setIsLoading(false);
+        }
       }
     };
 
@@ -141,6 +149,8 @@ export function MusicProvider({ children }: { children: ReactNode }) {
           }
         })
         .catch(() => { if (isMounted) setCurrentLyric("\u266a \u7eaf\u4eab\u97f3\u4e50 \u266a"); });
+    } else {
+      setCurrentLyric("♪ 暂无歌词 ♪");
     }
 
     if (isPlaying && audioRef.current) {
