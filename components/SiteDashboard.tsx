@@ -6,28 +6,19 @@ import { siteConfig } from '../siteConfig';
 
 export default function SiteDashboard() {
   const [timeStr, setTimeStr] = useState('');
-  const [uptimeStr, setUptimeStr] = useState('');
-
-  // 🌟 从配置中读取建站时间
-  const START_DATE = new Date(siteConfig.buildDate || '2026-03-23T00:00:00').getTime();
+  const UPTIME_DISPLAY = '2026年';
 
   useEffect(() => {
     const updateTime = () => {
       const now = new Date();
       // 格式化当前时间为 HH:MM:SS
       setTimeStr(now.toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' }));
-
-      // 计算运行时间
-      const diff = now.getTime() - START_DATE;
-      const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-      const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
-      setUptimeStr(`${days}天 ${hours}小时`);
     };
 
     updateTime(); // 初始执行一次
     const timer = setInterval(updateTime, 1000);
     return () => clearInterval(timer);
-  }, [START_DATE]);
+  }, []);
 
   return (
     // 横向铺满 12 列的长条矩阵
@@ -47,7 +38,7 @@ export default function SiteDashboard() {
         {/* 运行时间 */}
         <div className="flex items-center gap-2">
           <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>
-          <span>系统已稳定运行：<span className="text-indigo-600 dark:text-indigo-400 font-black">{uptimeStr}</span></span>
+          <span>系统已稳定运行：<span className="text-indigo-600 dark:text-indigo-400 font-black">{UPTIME_DISPLAY}</span></span>
         </div>
 
         {/* 技术栈徽章 (🌟 动态映射 siteConfig 里的数组) */}
