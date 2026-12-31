@@ -34,10 +34,10 @@ export default function ActivityFeed({ activities = [], compact = false }: { act
         <div>
           <h2 className={`flex items-center gap-2 font-black tracking-widest text-slate-900 dark:text-white ${compact ? 'text-sm' : 'text-xl'}`}>
             <span className="h-4 w-1 rounded-full bg-indigo-500"></span>
-            {compact ? '最近动态' : '我的最近动态'}
+            {compact ? '动态' : '我的最近动态'}
           </h2>
           <p className="mt-1 text-[10px] font-bold text-slate-400 dark:text-slate-400">
-            {compact ? '我的最近发布' : '说说、文章与照片的最近更新'}
+            {compact ? '说说、文章与照片' : '说说、文章与照片的最近更新'}
           </p>
         </div>
         {compact && (

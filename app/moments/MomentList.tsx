@@ -6,6 +6,7 @@ import { MapPin, Clock, Sparkles, Search, ArrowDownAZ, ArrowUpZA, ChevronLeft, C
 import TargetEngagement from '../../components/TargetEngagement';
 import PhotoUpload, { type WallPhoto } from '../../components/PhotoUpload';
 import WallPhotoImage from '../../components/WallPhotoImage';
+import { articleDateToTimestamp } from '../../lib/articleDate';
 
 function timeAgo(dateStr: string) {
   const date = new Date(dateStr);
@@ -106,13 +107,8 @@ export default function MomentList({ moments, photos = [], authorName, avatarUrl
       );
     }
 
-    result.sort((a, b) => {
-      const timeA = new Date(a.date).getTime();
-      const timeB = new Date(b.date).getTime();
-      return sortOrder === 'desc' ? timeB - timeA : timeA - timeB;
-    });
     return result;
-  }, [moments, published, deletedIds, searchQuery, sortOrder]);
+  }, [moments, published, deletedIds, searchQuery]);
 
   const processedPhotos = useMemo(() => {
     let result = [...wallPhotos];
@@ -120,13 +116,26 @@ export default function MomentList({ moments, photos = [], authorName, avatarUrl
       const query = searchQuery.trim().toLowerCase();
       result = result.filter((photo) => (photo.caption || '').toLowerCase().includes(query));
     }
-    result.sort((a, b) => {
-      const timeA = Number(a.createdAt) || 0;
-      const timeB = Number(b.createdAt) || 0;
-      return sortOrder === 'desc' ? timeB - timeA : timeA - timeB;
-    });
     return result;
-  }, [wallPhotos, searchQuery, sortOrder]);
+  }, [wallPhotos, searchQuery]);
+
+  const feedItems = useMemo(() => {
+    const items = [
+      ...processedMoments.map((moment) => ({
+        kind: 'moment' as const,
+        id: moment.id,
+        data: moment,
+        timestamp: articleDateToTimestamp(moment.date || ''),
+      })),
+      ...processedPhotos.map((photo) => ({
+        kind: 'photo' as const,
+        id: photo.id,
+        data: photo,
+        timestamp: Number(photo.createdAt) || 0,
+      })),
+    ];
+    return items.sort((a, b) => (sortOrder === 'desc' ? b.timestamp - a.timestamp : a.timestamp - b.timestamp));
+  }, [processedMoments, processedPhotos, sortOrder]);
 
   const nextImg = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -242,6 +251,42 @@ export default function MomentList({ moments, photos = [], authorName, avatarUrl
     </motion.div>
   );
 
+  const renderPhotoCard = (photo: WallPhoto) => (
+    <motion.div
+      key={`photo-${photo.id}`}
+      id={`photo-${photo.id}`}
+      layout
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, scale: 0.9 }}
+      transition={{ duration: 0.4, type: 'spring', stiffness: 100 }}
+      className="flex flex-col bg-white/60 dark:bg-slate-800/50 backdrop-blur-xl rounded-3xl md:rounded-[40px] shadow-lg md:shadow-xl border border-white/40 dark:border-white/10 p-5 md:p-8 transition-shadow hover:shadow-2xl overflow-hidden relative group w-full scroll-mt-28"
+    >
+      <div className="flex items-center gap-3 md:gap-4 mb-4 md:mb-6 pb-4 md:pb-5 border-b border-slate-200/50 dark:border-slate-700/50 relative">
+        <div className="w-10 h-10 md:w-14 md:h-14 shrink-0 rounded-xl md:rounded-2xl overflow-hidden shadow-sm md:shadow-md border-2 border-white dark:border-slate-700">
+          <img src={avatarUrl} alt="avatar" className="w-full h-full object-cover" />
+        </div>
+        <div className="flex flex-col">
+          <h3 className="text-base md:text-lg font-black text-[#576b95] dark:text-[#7f99cc] tracking-wide">{authorName}</h3>
+          <div className="flex items-center gap-1.5 md:gap-2 text-[10px] md:text-[11px] text-slate-400 font-bold mt-0.5 md:mt-1">
+            <Clock size={10} className="md:w-3 md:h-3" />
+            {photo.createdAt ? timeAgo(new Date(photo.createdAt).toISOString()) : '照片'}
+          </div>
+        </div>
+      </div>
+
+      {photo.caption && <p className="text-slate-800 dark:text-slate-200 text-[14px] md:text-[16px] leading-relaxed whitespace-pre-wrap font-medium break-words">{photo.caption}</p>}
+
+      <div className="mt-4 md:mt-6 flex justify-start sm:justify-center">
+        <button type="button" onClick={() => setLightbox({ images: [photo.url], index: 0 })} className="max-w-full sm:max-w-[420px] overflow-hidden rounded-xl md:rounded-2xl border border-slate-200/50 dark:border-white/10 shadow-lg cursor-zoom-in group/photo">
+          <WallPhotoImage photo={photo} />
+        </button>
+      </div>
+
+      <TargetEngagement targetType="photo" targetId={photo.id} targetTitle={photo.caption} />
+    </motion.div>
+  );
+
   return (
     <div className="w-[95%] md:w-[90%] max-w-6xl mx-auto py-6 md:py-10 mt-24 md:mt-28 relative z-10 flex-1 flex flex-col min-h-[85vh]">
 
@@ -304,43 +349,13 @@ export default function MomentList({ moments, photos = [], authorName, avatarUrl
       }} />
 
       <LayoutGroup>
-        {processedMoments.length > 0 && (
-          <div className={`flex flex-col md:flex-row gap-5 md:gap-8 w-full items-start ${processedPhotos.length > 0 ? '' : 'pb-32'}`}>
-            <div className="flex-1 flex flex-col gap-5 md:gap-8 w-full min-w-0">
-              <AnimatePresence mode='popLayout'>
-                {processedMoments.filter((_, i) => i % 2 === 0).map(moment => renderMomentCard(moment))}
-              </AnimatePresence>
-            </div>
-            <div className="flex-1 flex flex-col gap-5 md:gap-8 w-full min-w-0">
-              <AnimatePresence mode='popLayout'>
-                {processedMoments.filter((_, i) => i % 2 === 1).map(moment => renderMomentCard(moment))}
-              </AnimatePresence>
-            </div>
+        {feedItems.length > 0 ? (
+          <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 md:gap-7 pb-32">
+            <AnimatePresence mode='popLayout'>
+              {feedItems.map((item) => item.kind === 'moment' ? renderMomentCard(item.data) : renderPhotoCard(item.data))}
+            </AnimatePresence>
           </div>
-        )}
-
-        {processedPhotos.length > 0 && (
-          <section id="photos" className={`${processedMoments.length > 0 ? 'mt-10' : ''} scroll-mt-28 pb-32`} aria-label="照片墙">
-            <div className="mb-5 flex items-center gap-2 md:mb-6">
-              <span className="h-6 w-2 rounded-full bg-pink-500"></span>
-              <h2 className="text-xl font-black tracking-wider text-slate-900 dark:text-white md:text-2xl">照片墙</h2>
-              <span className="text-xs font-bold text-slate-400">（{processedPhotos.length} 张）</span>
-            </div>
-            <div className="columns-1 gap-5 space-y-5 sm:columns-2 lg:columns-3">
-              {processedPhotos.map((photo) => (
-                <div key={photo.id} id={`photo-${photo.id}`} className="break-inside-avoid overflow-hidden rounded-2xl border border-white/40 bg-white/65 text-left shadow-lg backdrop-blur-md scroll-mt-28 dark:border-white/10 dark:bg-slate-800/70">
-                  <button type="button" onClick={() => setLightbox({ images: [photo.url], index: 0 })} className="block w-full cursor-zoom-in text-left">
-                    <WallPhotoImage photo={photo} />
-                    {photo.caption && <p className="whitespace-pre-wrap break-words px-4 py-3 text-sm text-slate-800 dark:text-slate-200">{photo.caption}</p>}
-                  </button>
-                  <TargetEngagement targetType="photo" targetId={photo.id} targetTitle={photo.caption} className="mx-4 mb-3" />
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {processedMoments.length === 0 && processedPhotos.length === 0 && (
+        ) : (
           <div className="flex-1 flex flex-col items-center justify-center py-12 md:py-24 min-h-[300px] md:min-h-[450px]">
             <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="flex flex-col items-center text-center px-6 md:px-10 py-12 md:py-20 bg-white/40 dark:bg-slate-800/30 backdrop-blur-3xl rounded-[32px] md:rounded-[50px] border border-white/30 dark:border-white/10 shadow-[0_32px_64px_-16px_rgba(0,0,0,0.1)] max-w-lg w-full mx-auto">
               <div className="w-16 h-16 md:w-24 md:h-24 bg-indigo-500/10 rounded-2xl md:rounded-3xl flex items-center justify-center mb-6 md:mb-8 relative">

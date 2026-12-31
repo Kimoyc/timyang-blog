@@ -5,7 +5,7 @@ type PhotoRow = { id: string; caption: string; thumbhash?: string | null; create
 const maxPhotoBytes = 1_000_000;
 const photoId = /^[a-f0-9-]{36}$/;
 const thumbhashPattern = /^[A-Za-z0-9+/]+={0,2}$/;
-const unavailable = () => Response.json({ error: '照片墙暂不可用，请稍后重试。' }, { status: 503 });
+const unavailable = () => Response.json({ error: '照片服务暂不可用，请稍后重试。' }, { status: 503 });
 async function withPhotos<T>(db: NonNullable<Awaited<ReturnType<typeof getBindings>>['COMMENTS_DB']>, query: () => Promise<T>) {
   try {
     return await query();

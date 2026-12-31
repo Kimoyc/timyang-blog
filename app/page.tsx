@@ -16,7 +16,6 @@ import CloudPlayer from '../components/CloudPlayer';
 import ThemeToggleBlock from '../components/ThemeToggleBlock';
 import ProfileCard from '../components/ProfileCard';
 import SiteDashboard from '../components/SiteDashboard';
-import LyricBar from '../components/LyricBar';
 import { ToastProvider } from '../components/ToastProvider';
 
 import LatestPostsList from '../components/LatestPostsList';
@@ -119,9 +118,6 @@ export default async function Home() {
                     <CloudPlayer/>
                 </div>
               </div>
-
-              {/* 歌词栏 */}
-              <div className="w-full mt-[-10px]"><LyricBar/></div>
 
               {/* 第二行：按顶部导航顺序排列：动态 → 说说（含照片）→ 文章 */}
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 w-full">

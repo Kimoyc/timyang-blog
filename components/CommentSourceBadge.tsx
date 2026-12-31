@@ -22,7 +22,7 @@ export default function CommentSourceBadge({ targetType, targetId, targetTitle, 
     : type === 'post'
       ? `来自文章 · ${title || targetId || '文章'}`
       : type === 'photo'
-        ? `来自照片墙 · ${title || '一张照片'}`
+        ? `来自照片 · ${title || '一张照片'}`
       : '来自博客留言';
   const Icon = type === 'moment' ? MessageCircle : type === 'post' ? FileText : type === 'photo' ? Camera : MessagesSquare;
 

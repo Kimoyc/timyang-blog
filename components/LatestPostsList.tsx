@@ -13,7 +13,7 @@ export default function LatestPostsList({ posts = [] }: { posts?: any[] }) {
         <div>
           <h3 className="flex items-center gap-2 text-sm font-black tracking-widest text-slate-900 dark:text-white">
             <span className="h-4 w-1 rounded-full bg-indigo-500"></span>
-            最近文章
+            文章
           </h3>
           <p className="mt-1 text-[10px] font-bold text-slate-400 dark:text-slate-400">按发布时间由近到远</p>
         </div>

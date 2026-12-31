@@ -17,9 +17,9 @@ export default function LatestMoments({ moments = [], photos = [] }: { moments?:
         <div>
           <h3 className="flex items-center gap-2 text-sm font-black tracking-widest text-slate-900 dark:text-white">
             <span className="h-4 w-1 rounded-full bg-purple-500"></span>
-            说说 · 照片
+            说说
           </h3>
-          <p className="mt-1 text-[10px] font-bold text-slate-400 dark:text-slate-400">最近的生活动态与照片</p>
+          <p className="mt-1 text-[10px] font-bold text-slate-400 dark:text-slate-400">生活动态与照片</p>
         </div>
         <Link href="/moments" className="shrink-0 text-xs font-bold text-indigo-600 transition-colors hover:text-indigo-500 dark:text-indigo-300">
           查看全部 →
@@ -56,7 +56,7 @@ export default function LatestMoments({ moments = [], photos = [] }: { moments?:
           {latestPhotos.length > 0 && (
             <div>
               <div className="mb-2 flex items-center justify-between text-[10px] font-bold tracking-widest text-slate-400 dark:text-slate-400">
-                <span>照片墙</span>
+                <span>照片</span>
                 <span>{photos.length} 张</span>
               </div>
               <div className="grid grid-cols-4 gap-2">
