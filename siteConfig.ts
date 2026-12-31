@@ -22,10 +22,10 @@ export const siteConfig = {
   useGradient: false,
   themeColors: ["#a18cd1", "#fbc2eb", "#a1c4fd", "#c2e9fb"], // 呼吸流动的颜色组合
 // 修改这里：变成图片数组
-  bgImages: ["/images/wallpaper-1.jpg", "/images/wallpaper-2.jpg", "/images/wallpaper-3.jpg"],
+  bgImages: ["/images/wallpaper-4.jpg"],
 
   // 🌟 壁纸分组系统：前台轮播「激活分组」内的图片（保持 JSON 格式，便于后台解析）
-  bgGroups: [{"id": "default", "name": "默认", "images": ["/images/wallpaper-1.jpg", "/images/wallpaper-2.jpg", "/images/wallpaper-3.jpg"]}],
+  bgGroups: [{"id": "default", "name": "默认", "images": ["/images/wallpaper-4.jpg"]}],
   activeBgGroup: "default",
 
   // 4. 文章默认封面图 (当 Markdown 没写 cover 时显示)
