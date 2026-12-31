@@ -7,8 +7,8 @@ import { getSiteMoments } from '../../lib/siteData';
 import { getWallPhotos } from '../../lib/photosStore';
 
 export const metadata = {
-  title: "说说与照片 | " + siteConfig.title,
-  description: "生活动态与照片记录",
+  title: "说说 | " + siteConfig.title,
+  description: "用文字和照片记录生活",
 };
 
 export default async function MomentsPage() {

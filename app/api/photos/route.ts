@@ -61,21 +61,21 @@ export async function GET(request: Request) {
 export async function DELETE(request: Request) {
   const url = new URL(request.url);
   if (request.headers.get('origin') !== url.origin) {
-    return Response.json({ error: '请在本站删除照片。' }, { status: 403 });
+    return Response.json({ error: '请在本站删除说说。' }, { status: 403 });
   }
   const id = url.searchParams.get('id') ?? '';
-  if (!photoId.test(id)) return Response.json({ error: '照片编号无效。' }, { status: 400 });
+  if (!photoId.test(id)) return Response.json({ error: '说说编号无效。' }, { status: 400 });
 
   try {
     const { COMMENTS_DB: db, editorPin } = await getBindings();
-    if (!db) return unavailable();
+    if (!db) return Response.json({ error: '暂时无法删除说说，请稍后重试。' }, { status: 503 });
     const rejection = await verifyEditorPin(db, request.headers.get('x-editor-pin') ?? '', editorPin);
     if (rejection) return rejection;
     await withPhotos(db, () => db.prepare('DELETE FROM wall_photos WHERE id = ? RETURNING id').bind(id).first());
     return Response.json({ id });
   } catch (error) {
     console.error('Unable to delete wall photo', error);
-    return unavailable();
+    return Response.json({ error: '暂时无法删除说说，请稍后重试。' }, { status: 503 });
   }
 }
 

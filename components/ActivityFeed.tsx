@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { formatArticleDate } from '../lib/articleDate';
 import type { ActivityItem } from '../lib/siteData';
 
-const meta: Record<ActivityItem['type'], { badge: string; action: string; badgeClass: string }> = {
+const meta: Record<'moment' | 'post', { badge: string; action: string; badgeClass: string }> = {
   moment: {
     badge: '说说',
     action: '发布了说说',
@@ -12,11 +12,6 @@ const meta: Record<ActivityItem['type'], { badge: string; action: string; badgeC
     badge: '文章',
     action: '发布了文章',
     badgeClass: 'bg-indigo-500/10 text-indigo-700 dark:bg-indigo-400/10 dark:text-indigo-300',
-  },
-  photo: {
-    badge: '照片',
-    action: '上传了照片',
-    badgeClass: 'bg-pink-500/10 text-pink-700 dark:bg-pink-400/10 dark:text-pink-300',
   },
 };
 
@@ -37,7 +32,7 @@ export default function ActivityFeed({ activities = [], compact = false }: { act
             {compact ? '动态' : '我的最近动态'}
           </h2>
           <p className="mt-1 text-[10px] font-bold text-slate-400 dark:text-slate-400">
-            {compact ? '说说、文章与照片' : '说说、文章与照片的最近更新'}
+            {compact ? '说说与文章' : '说说与文章的最近更新'}
           </p>
         </div>
         {compact && (
@@ -54,7 +49,7 @@ export default function ActivityFeed({ activities = [], compact = false }: { act
       ) : (
         <ol className={compact ? 'flex flex-1 flex-col justify-center gap-2.5' : 'space-y-1.5'}>
           {items.map((item) => {
-            const info = meta[item.type];
+            const info = meta[item.type === 'post' ? 'post' : 'moment'];
             return (
               <li key={item.id}>
                 <Link

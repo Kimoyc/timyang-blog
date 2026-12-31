@@ -97,7 +97,7 @@ export default function MomentList({ moments, photos = [], authorName, avatarUrl
       }
       setDeletedIds((previous) => [...previous, id]);
       setDeletingId(null);
-      setPublishStatus(kind === 'photo' ? '照片已删除。' : '说说已删除。');
+      setPublishStatus('说说已删除。');
     } catch {
       setDeleteError('删除失败，请稍后重试。');
     } finally {
@@ -148,46 +148,28 @@ export default function MomentList({ moments, photos = [], authorName, avatarUrl
     }
   }
 
-  const processedMoments = useMemo(() => {
-    let result = [...(moments ?? []), ...published].filter(({ id }) => !deletedIds.includes(id));
-
-    if (searchQuery.trim()) {
-      const query = searchQuery.trim().toLowerCase();
-      result = result.filter(m =>
-        (m.content || '').toLowerCase().includes(query) ||
-        (m.location || '').toLowerCase().includes(query)
-      );
-    }
-
-    return result;
-  }, [moments, published, deletedIds, searchQuery]);
-
-  const processedPhotos = useMemo(() => {
-    let result = photos.filter(({ id }) => !deletedIds.includes(id));
-    if (searchQuery.trim()) {
-      const query = searchQuery.trim().toLowerCase();
-      result = result.filter((photo) => (photo.caption || '').toLowerCase().includes(query));
-    }
-    return result;
-  }, [photos, deletedIds, searchQuery]);
-
   const feedItems = useMemo(() => {
-    const items = [
-      ...processedMoments.map((moment) => ({
+    const items: (SiteMoment & { kind: 'moment' | 'photo'; legacyPhoto?: WallPhotoSummary })[] = [
+      ...[...moments, ...published].map((moment) => ({
+        ...moment,
         kind: 'moment' as const,
-        id: moment.id,
-        data: moment,
-        timestamp: articleDateToTimestamp(moment.date || ''),
       })),
-      ...processedPhotos.map((photo) => ({
+      ...photos.map((photo) => ({
         kind: 'photo' as const,
         id: photo.id,
-        data: photo,
-        timestamp: Number(photo.createdAt) || 0,
+        content: photo.caption,
+        date: photo.createdAt ? new Date(photo.createdAt).toISOString() : '',
+        location: '',
+        images: [photo.url],
+        legacyPhoto: photo,
       })),
     ];
-    return items.sort((a, b) => (sortOrder === 'desc' ? b.timestamp - a.timestamp : a.timestamp - b.timestamp));
-  }, [processedMoments, processedPhotos, sortOrder]);
+    const query = searchQuery.trim().toLowerCase();
+    return items
+      .filter(({ id, content, location }) => !deletedIds.includes(id)
+        && (content.toLowerCase().includes(query) || location.toLowerCase().includes(query)))
+      .sort((a, b) => (sortOrder === 'desc' ? -1 : 1) * (articleDateToTimestamp(a.date) - articleDateToTimestamp(b.date)));
+  }, [moments, published, photos, deletedIds, searchQuery, sortOrder]);
 
   const nextImg = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -201,16 +183,18 @@ export default function MomentList({ moments, photos = [], authorName, avatarUrl
     setLightbox({ ...lightbox, index: (lightbox.index - 1 + lightbox.images.length) % lightbox.images.length });
   };
 
-  const renderImages = (images?: string[]) => {
-    if (!images || images.length === 0) return null;
+  const renderImages = (images: string[], legacyPhoto?: WallPhotoSummary) => {
+    if (images.length === 0) return null;
     const count = images.length;
 
     if (count === 1) {
       return (
         <div className="mt-4 md:mt-8 flex justify-start sm:justify-center w-full">
-          <div onClick={() => setLightbox({ images, index: 0 })} className="max-w-[80%] sm:max-w-[280px] overflow-hidden rounded-xl md:rounded-2xl border border-slate-200/50 dark:border-white/10 shadow-lg md:shadow-xl cursor-zoom-in group">
-            <img src={images[0]} alt="moment" className="w-full h-auto max-h-[300px] md:max-h-[400px] object-contain group-hover:scale-105 transition-transform duration-500" />
-          </div>
+          <button type="button" onClick={() => setLightbox({ images, index: 0 })} className="block w-full max-w-[280px] overflow-hidden rounded-xl md:rounded-2xl border border-slate-200/50 dark:border-white/10 shadow-lg md:shadow-xl cursor-zoom-in group">
+            {legacyPhoto ? <WallPhotoImage photo={legacyPhoto} /> : (
+              <img src={images[0]} alt="说说配图" className="w-full h-auto max-h-[300px] md:max-h-[400px] object-contain group-hover:scale-105 transition-transform duration-500" />
+            )}
+          </button>
         </div>
       );
     }
@@ -224,14 +208,14 @@ export default function MomentList({ moments, photos = [], authorName, avatarUrl
           {images.slice(0, 9).map((src, idx) => {
             const isLastVisible = idx === 8 && count > 9;
             return (
-              <div key={idx} onClick={() => setLightbox({ images, index: idx })} className="group relative aspect-square overflow-hidden rounded-lg md:rounded-xl bg-slate-200/20 dark:bg-slate-700/20 border border-slate-200/50 dark:border-white/10 cursor-zoom-in">
-                <img src={src} alt="moment" className="absolute inset-0 w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
+              <button type="button" key={idx} onClick={() => setLightbox({ images, index: idx })} className="group relative aspect-square overflow-hidden rounded-lg md:rounded-xl bg-slate-200/20 dark:bg-slate-700/20 border border-slate-200/50 dark:border-white/10 cursor-zoom-in">
+                <img src={src} alt={`说说配图 ${idx + 1}`} className="absolute inset-0 w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
                 {isLastVisible && (
                   <div className="absolute inset-0 bg-black/60 flex items-center justify-center text-white backdrop-blur-[2px]">
                     <span className="text-lg md:text-xl font-black">+{count - 9}</span>
                   </div>
                 )}
-              </div>
+              </button>
             );
           })}
         </div>
@@ -249,13 +233,13 @@ export default function MomentList({ moments, photos = [], authorName, avatarUrl
           onClick={() => { setDeletingId(deletingId === id ? null : id); setDeleteError(''); }}
           className="rounded-lg px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-500/10 disabled:opacity-50 dark:text-rose-300"
         >
-          {deletingId === id ? '取消删除' : kind === 'photo' ? '删除照片' : '删除说说'}
+          {deletingId === id ? '取消删除' : '删除说说'}
         </button>
       </div>
       {deletingId === id && (
         <form className="mt-2 border-t border-slate-200/60 pt-4 text-sm dark:border-white/10" onSubmit={(event) => deleteEntry(event, id, kind)}>
           <label className="block max-w-xs font-semibold text-slate-800 dark:text-slate-100">
-            {kind === 'photo' ? '输入编辑密码以删除这张照片' : '输入编辑密码以删除这条说说'}
+            输入编辑密码以删除这条说说
             <input className={publishField} name="pin" type="password" inputMode="numeric" autoComplete="off" required pattern="[0-9]{6}" maxLength={6} />
           </label>
           <button type="submit" disabled={sending} className="mt-3 rounded-xl bg-rose-700 px-4 py-2 font-bold text-white hover:bg-rose-800 disabled:opacity-50">
@@ -267,10 +251,10 @@ export default function MomentList({ moments, photos = [], authorName, avatarUrl
     </>
   );
 
-  const renderMomentCard = (moment: SiteMoment) => (
+  const renderMomentCard = (moment: (typeof feedItems)[number]) => (
     <motion.div
-      key={moment.id}
-      id={`moment-${moment.id}`}
+      key={`${moment.kind}-${moment.id}`}
+      id={`${moment.kind}-${moment.id}`}
       layout
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
@@ -284,64 +268,24 @@ export default function MomentList({ moments, photos = [], authorName, avatarUrl
         </div>
         <div className="flex flex-col">
           <h3 className="text-base md:text-lg font-black text-[#576b95] dark:text-[#7f99cc] tracking-wide">{authorName}</h3>
-          <div className="flex items-center gap-1.5 md:gap-2 text-[10px] md:text-[11px] text-slate-400 font-bold mt-0.5 md:mt-1"><Clock size={10} className="md:w-3 md:h-3" /> {timeAgo(moment.date)}</div>
+          {moment.date && <div className="flex items-center gap-1.5 md:gap-2 text-[10px] md:text-[11px] text-slate-400 font-bold mt-0.5 md:mt-1"><Clock size={10} className="md:w-3 md:h-3" /> {timeAgo(moment.date)}</div>}
         </div>
       </div>
 
-      <p className="text-slate-800 dark:text-slate-200 text-[14px] md:text-[16px] leading-relaxed whitespace-pre-wrap font-medium break-words">{moment.content}</p>
+      {moment.content && <p className="text-slate-800 dark:text-slate-200 text-[14px] md:text-[16px] leading-relaxed whitespace-pre-wrap font-medium break-words">{moment.content}</p>}
 
-      {renderImages(moment.images)}
+      {renderImages(moment.images, moment.legacyPhoto)}
 
-      <div className="mt-5 md:mt-10 flex items-center justify-between">
-        <div className="min-w-0 flex-1 pr-2">
-          {moment.location && (
+      {moment.location && (
+        <div className="mt-4 min-w-0">
             <span className="inline-flex items-center gap-1 md:gap-1.5 text-[9px] md:text-[11px] font-bold px-2 md:px-3 py-1 md:py-1.5 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 max-w-full truncate border border-indigo-500/10">
-              {/* 🌟 就是这里！shrink-0 已经乖乖放进 className 里面了 */}
               <MapPin size={10} className="md:w-3 md:h-3 shrink-0" />
               <span className="truncate">{moment.location}</span>
             </span>
-          )}
         </div>
-      </div>
-      {renderDelete(moment.id, 'moment')}
-      <TargetEngagement targetType="moment" targetId={moment.id} targetTitle={moment.content} />
-    </motion.div>
-  );
-
-  const renderPhotoCard = (photo: WallPhotoSummary) => (
-    <motion.div
-      key={`photo-${photo.id}`}
-      id={`photo-${photo.id}`}
-      layout
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, scale: 0.9 }}
-      transition={{ duration: 0.4, type: 'spring', stiffness: 100 }}
-      className="flex flex-col bg-white/60 dark:bg-slate-800/50 backdrop-blur-xl rounded-3xl md:rounded-[40px] shadow-lg md:shadow-xl border border-white/40 dark:border-white/10 p-5 md:p-8 transition-shadow hover:shadow-2xl overflow-hidden relative group w-full scroll-mt-28"
-    >
-      <div className="flex items-center gap-3 md:gap-4 mb-4 md:mb-6 pb-4 md:pb-5 border-b border-slate-200/50 dark:border-slate-700/50 relative">
-        <div className="w-10 h-10 md:w-14 md:h-14 shrink-0 rounded-xl md:rounded-2xl overflow-hidden shadow-sm md:shadow-md border-2 border-white dark:border-slate-700">
-          <img src={avatarUrl} alt="avatar" className="w-full h-full object-cover" />
-        </div>
-        <div className="flex flex-col">
-          <h3 className="text-base md:text-lg font-black text-[#576b95] dark:text-[#7f99cc] tracking-wide">{authorName}</h3>
-          <div className="flex items-center gap-1.5 md:gap-2 text-[10px] md:text-[11px] text-slate-400 font-bold mt-0.5 md:mt-1">
-            <Clock size={10} className="md:w-3 md:h-3" />
-            {photo.createdAt ? timeAgo(new Date(photo.createdAt).toISOString()) : '照片'}
-          </div>
-        </div>
-      </div>
-
-      {photo.caption && <p className="text-slate-800 dark:text-slate-200 text-[14px] md:text-[16px] leading-relaxed whitespace-pre-wrap font-medium break-words">{photo.caption}</p>}
-
-      <div className="mt-4 md:mt-6 flex justify-start sm:justify-center">
-        <button type="button" onClick={() => setLightbox({ images: [photo.url], index: 0 })} className="block w-full max-w-[420px] overflow-hidden rounded-xl md:rounded-2xl border border-slate-200/50 dark:border-white/10 shadow-lg cursor-zoom-in group/photo">
-          <WallPhotoImage photo={photo} />
-        </button>
-      </div>
-
-      {renderDelete(photo.id, 'photo')}
-      <TargetEngagement targetType="photo" targetId={photo.id} targetTitle={photo.caption} />
+      )}
+      {renderDelete(moment.id, moment.kind)}
+      <TargetEngagement targetType={moment.kind} targetId={moment.id} targetTitle={moment.content} />
     </motion.div>
   );
 
@@ -351,7 +295,7 @@ export default function MomentList({ moments, photos = [], authorName, avatarUrl
       <div className="mb-8 md:mb-14 text-center relative">
         <motion.h1 initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} className="text-3xl md:text-5xl font-black text-slate-900 dark:text-white mb-2 md:mb-4 tracking-tighter">生活动态</motion.h1>
         <p className="text-xs md:text-sm text-slate-500 dark:text-slate-400 font-medium italic opacity-80 flex items-center justify-center gap-1.5 md:gap-2">
-          <Sparkles size={12} className="md:w-3.5 md:h-3.5 text-indigo-500" /> “ 说说与照片，记录生活里的每个瞬间 ”
+          <Sparkles size={12} className="md:w-3.5 md:h-3.5 text-indigo-500" /> 用文字和照片记录生活
         </p>
       </div>
 
@@ -406,7 +350,7 @@ export default function MomentList({ moments, photos = [], authorName, avatarUrl
         {publishStatus && <p role="status" className="rounded-xl bg-white/75 px-4 py-2 text-sm text-slate-700 dark:bg-slate-800/75 dark:text-slate-200">{publishStatus}</p>}
         <div className="relative w-full max-w-lg group px-2 md:px-0">
           <Search className="w-5 h-5 md:w-6 md:h-6 absolute left-6 md:left-5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-indigo-500 transition-colors z-20 pointer-events-none" />
-          <input type="text" placeholder="搜寻说说或照片..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="w-full bg-white/40 dark:bg-slate-800/40 backdrop-blur-xl border border-white/40 dark:border-white/5 rounded-xl md:rounded-2xl px-5 md:px-6 py-3 md:py-4 pl-12 md:pl-14 text-sm md:text-base text-slate-800 dark:text-white shadow-lg md:shadow-2xl focus:outline-none focus:ring-2 focus:ring-indigo-500/50 transition-all font-medium relative z-10" />
+          <input type="text" placeholder="搜索说说…" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="w-full bg-white/40 dark:bg-slate-800/40 backdrop-blur-xl border border-white/40 dark:border-white/5 rounded-xl md:rounded-2xl px-5 md:px-6 py-3 md:py-4 pl-12 md:pl-14 text-sm md:text-base text-slate-800 dark:text-white shadow-lg md:shadow-2xl focus:outline-none focus:ring-2 focus:ring-indigo-500/50 transition-all font-medium relative z-10" />
         </div>
 
         <div className="flex bg-white/50 dark:bg-slate-800/50 p-1 md:p-1.5 rounded-xl md:rounded-2xl border border-white/50 dark:border-white/10 shadow-sm relative z-10">
@@ -423,7 +367,7 @@ export default function MomentList({ moments, photos = [], authorName, avatarUrl
         {feedItems.length > 0 ? (
           <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 md:gap-7 pb-32">
             <AnimatePresence mode='popLayout'>
-              {feedItems.map((item) => item.kind === 'moment' ? renderMomentCard(item.data) : renderPhotoCard(item.data))}
+              {feedItems.map(renderMomentCard)}
             </AnimatePresence>
           </div>
         ) : (
