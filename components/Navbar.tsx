@@ -70,7 +70,7 @@ export default function Navbar() {
 
   const navLinks = [
     { name: '首页', href: '/' },
-    { name: '博客动态', href: '/comments' },
+    { name: '动态', href: '/comments' },
     { name: '说说', href: '/moments' },
     { name: '照片墙', href: '/photowall' },
     { name: '文章', href: '/articles' },
