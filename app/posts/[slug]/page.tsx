@@ -19,6 +19,7 @@ import ClientSocials from '../../../components/ClientSocials';
 import ClientTOC from '../../../components/ClientTOC';
 import BackButton from '../../../components/BackButton';
 import SidebarLyric from '../../../components/SidebarLyric';
+import TargetEngagement from '../../../components/TargetEngagement';
 
 export async function generateStaticParams() {
   const filenames = Object.keys(workerContent.posts);
@@ -292,6 +293,9 @@ export default async function Post({ params }: { params: Promise<{ slug: string 
                   className="prose prose-slate dark:prose-invert prose-base md:prose-lg max-w-none text-slate-800 dark:text-slate-200 transition-colors duration-700 scroll-smooth"
                   dangerouslySetInnerHTML={{ __html: postData.contentHtml }}
                 />
+              </div>
+              <div className="mt-8">
+                <TargetEngagement targetType="post" targetId={postData.slug} targetTitle={postData.title} />
               </div>
               <footer className="mt-8 border-t border-slate-300/50 pt-5 dark:border-slate-700">
                 <ArticleEditor slug={postData.slug} source={postData.source} initialTags={postData.tags} currentCover={postData.cover} />

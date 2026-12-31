@@ -5,7 +5,7 @@ import { siteConfig } from '../../siteConfig';
 import CommentBoard from './CommentBoard';
 
 export const metadata: Metadata = {
-  title: `评论 | ${siteConfig.title}`,
+  title: `博客动态 | ${siteConfig.title}`,
 };
 
 export default function CommentsPage() {
@@ -14,7 +14,8 @@ export default function CommentsPage() {
       <Navbar />
       <PageTransition>
         <main className="mx-auto w-full max-w-3xl px-4 pt-28 sm:px-8 md:pt-32">
-          <h1 className="mb-6 text-3xl font-black tracking-widest text-slate-900 dark:text-white">评论</h1>
+          <h1 className="mb-2 text-3xl font-black tracking-widest text-slate-900 dark:text-white">博客动态</h1>
+          <p className="mb-6 text-sm font-medium text-slate-600 dark:text-slate-300">说说、文章与博客的最新评论都汇集在这里。</p>
           <CommentBoard />
         </main>
       </PageTransition>

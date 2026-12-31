@@ -3,6 +3,7 @@
 import { useState, useMemo, type FormEvent } from 'react';
 import { motion, AnimatePresence, LayoutGroup } from 'framer-motion';
 import { MapPin, Clock, Sparkles, Search, ArrowDownAZ, ArrowUpZA, ChevronLeft, ChevronRight, Ghost } from 'lucide-react';
+import TargetEngagement from '../../components/TargetEngagement';
 
 function timeAgo(dateStr: string) {
   const date = new Date(dateStr);
@@ -163,12 +164,13 @@ export default function MomentList({ moments, authorName, avatarUrl }: any) {
   const renderMomentCard = (moment: any) => (
     <motion.div
       key={moment.id}
+      id={`moment-${moment.id}`}
       layout
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.9 }}
       transition={{ duration: 0.4, type: 'spring', stiffness: 100 }}
-      className="flex flex-col bg-white/60 dark:bg-slate-800/50 backdrop-blur-xl rounded-3xl md:rounded-[40px] shadow-lg md:shadow-xl border border-white/40 dark:border-white/10 p-5 md:p-10 transition-shadow hover:shadow-2xl overflow-hidden relative group w-full"
+      className="flex flex-col bg-white/60 dark:bg-slate-800/50 backdrop-blur-xl rounded-3xl md:rounded-[40px] shadow-lg md:shadow-xl border border-white/40 dark:border-white/10 p-5 md:p-10 transition-shadow hover:shadow-2xl overflow-hidden relative group w-full scroll-mt-28"
     >
       <div className="flex items-center gap-3 md:gap-4 mb-4 md:mb-8 pb-4 md:pb-6 border-b border-slate-200/50 dark:border-slate-700/50 relative">
         <div className="w-10 h-10 md:w-14 md:h-14 shrink-0 rounded-xl md:rounded-2xl overflow-hidden shadow-sm md:shadow-md border-2 border-white dark:border-slate-700">
@@ -219,6 +221,7 @@ export default function MomentList({ moments, authorName, avatarUrl }: any) {
           {deleteError && <p role="alert" className="mt-2 text-rose-700 dark:text-rose-300">{deleteError}</p>}
         </form>
       )}
+      <TargetEngagement targetType="moment" targetId={moment.id} targetTitle={moment.content} />
     </motion.div>
   );
 
