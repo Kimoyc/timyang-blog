@@ -7,6 +7,7 @@ import { siteConfig } from '../../siteConfig';
 import TimelineClient from '../../components/TimelineClient';
 import { connection } from 'next/server';
 import { getPublishedArticles } from '../../lib/articleEdits';
+import { articleDateToTimestamp } from '../../lib/articleDate';
 // 🌟 1. 引入 ToastProvider 喵！
 import { ToastProvider } from '../../components/ToastProvider';
 
@@ -44,7 +45,7 @@ export default async function ArticlesPage() {
       });
 
       posts.sort((a, b) => {
-        const dateDiff = new Date(b.date).getTime() - new Date(a.date).getTime();
+        const dateDiff = articleDateToTimestamp(b.date) - articleDateToTimestamp(a.date);
         return dateDiff !== 0 ? dateDiff : b.slug.localeCompare(a.slug);
       });
     }
@@ -65,7 +66,7 @@ export default async function ArticlesPage() {
       if (!extra) return post;
       return { ...post, cover: extra.cover ?? post.cover, tags: extra.tags.length ? extra.tags : ['未分类'] };
     });
-    posts.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime() || b.slug.localeCompare(a.slug));
+    posts.sort((a, b) => articleDateToTimestamp(b.date) - articleDateToTimestamp(a.date) || b.slug.localeCompare(a.slug));
   } catch (error) {
     console.error('读取在线发布文章失败', error);
   }

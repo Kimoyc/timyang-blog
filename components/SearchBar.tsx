@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'framer-motion';
+import { formatArticleDate } from '../lib/articleDate';
 
 interface Post {
   slug: string;
@@ -129,7 +130,7 @@ export default function SearchBar({ posts = [] }: { posts: Post[] }) {
                       </h4>
                       {post.date && (
                         <span className="text-[10px] font-mono text-slate-400 bg-slate-100 dark:bg-slate-800/80 px-2 py-1 rounded-md shrink-0 mt-1">
-                          {post.date.split(' ')[0]}
+                          {formatArticleDate(post.date, false)}
                         </span>
                       )}
                     </div>

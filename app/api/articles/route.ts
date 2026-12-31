@@ -1,4 +1,5 @@
 import { articleLength } from '../../../lib/articleLength';
+import { nowArticleDate } from '../../../lib/articleDate';
 import contentFiles from '../../../workers-content.json';
 import { withArticleEdits, withPublishedArticles } from '../../../lib/articleEdits';
 import { getBindings, verifyEditorPin } from '../../../lib/momentsStore';
@@ -105,7 +106,7 @@ async function mutateArticle(request: Request, action: 'publish' | 'edit' | 'del
     const newSlug = `article-${crypto.randomUUID()}`;
     const statement = db.prepare(
       'INSERT INTO published_articles (slug, title, content, date) VALUES (?, ?, ?, ?) RETURNING slug',
-    ).bind(newSlug, title, content, new Date().toISOString());
+    ).bind(newSlug, title, content, nowArticleDate());
     await withPublishedArticles(db, () => save(statement, newSlug));
     return Response.json({ slug: newSlug }, { status: 201 });
   } catch (error) {

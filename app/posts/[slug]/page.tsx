@@ -6,6 +6,7 @@ import { connection } from 'next/server';
 import { notFound } from 'next/navigation';
 import { getBindings } from '../../../lib/momentsStore';
 import { articleMetadata, withArticleEdits, withPublishedArticles, type PublishedArticle, type ArticleMetadata } from '../../../lib/articleEdits';
+import { formatArticleDate } from '../../../lib/articleDate';
 import ArticleEditor from '../../articles/ArticleEditor';
 
 
@@ -168,7 +169,7 @@ export default async function Post({ params }: { params: Promise<{ slug: string 
                 <div className="flex flex-wrap items-center gap-2 md:gap-3">
                   <div className="flex items-center gap-1.5 md:gap-2 text-indigo-700 dark:text-indigo-400 font-bold bg-white/30 dark:bg-slate-900/50 px-3 md:px-4 py-1.5 md:py-2 rounded-full w-max text-xs md:text-sm transition-colors duration-700 shadow-sm border border-white/20 dark:border-white/5">
                     <svg className="w-3 h-3 md:w-4 md:h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-                    写作时间：{postData.date}
+                    写作时间：{formatArticleDate(postData.date)}
                   </div>
 
                   {postData.tags.map((tag: string) => (

@@ -4,6 +4,8 @@ import matter from 'gray-matter';
 import Link from 'next/link';
 import { connection } from 'next/server';
 import { getPublishedArticles } from '../lib/articleEdits';
+import { articleDateToTimestamp, formatArticleDate } from '../lib/articleDate';
+import { getWallPhotoCount } from '../lib/photosStore';
 
 import Navbar from '../components/Navbar';
 import DailyBriefing from '../components/DailyBriefing';
@@ -24,17 +26,12 @@ import DanmakuBackground from '../components/DanmakuBackground';
 
 function formatUpdateTime(dateString: string) {
   if (!dateString || dateString === '1970-01-01') return '刚刚更新';
-  try {
-    const d = new Date(dateString);
-    if (isNaN(d.getTime())) return dateString;
-    const year = d.getFullYear();
-    const month = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    const hours = String(d.getHours()).padStart(2, '0');
-    const mins = String(d.getMinutes()).padStart(2, '0');
-    if (hours === '00' && mins === '00') return `${year}.${month}.${day}`;
-    return `${year}.${month}.${day} ${hours}:${mins}`;
-  } catch { return dateString; }
+  const normalized = formatArticleDate(dateString);
+  const match = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})/.exec(normalized);
+  if (!match) return dateString;
+  const [, year, month, day, hours, mins] = match;
+  if (hours === '00' && mins === '00') return `${year}.${month}.${day}`;
+  return `${year}.${month}.${day} ${hours}:${mins}`;
 }
 
 export default async function Home() {
@@ -58,8 +55,8 @@ export default async function Home() {
           formattedDate: formatUpdateTime(rawDate)
         };
       }).sort((a, b) => {
-        const dateA = new Date(a.date).getTime();
-        const dateB = new Date(b.date).getTime();
+        const dateA = articleDateToTimestamp(a.date);
+        const dateB = articleDateToTimestamp(b.date);
         if (dateB !== dateA) return dateB - dateA;
         return b.slug.localeCompare(a.slug);
       });
@@ -79,13 +76,19 @@ export default async function Home() {
       const cover = metadata.get(post.slug)?.cover;
       return cover ? { ...post, cover } : post;
     });
-    allPosts.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime() || b.slug.localeCompare(a.slug));
+    allPosts.sort((a, b) => articleDateToTimestamp(b.date) - articleDateToTimestamp(a.date) || b.slug.localeCompare(a.slug));
   } catch (error) {
     console.error('读取在线发布文章失败', error);
   }
   const top5Posts = allPosts.length > 0 ? allPosts.slice(0, 5) : [{ slug: 'none', title: '暂无文章', description: '快去写第一篇吧！', cover: siteConfig.defaultPostCover, date: '', formattedDate: '' }];
 
-  const realPhotoCount = albums.reduce((total, album) => total + album.photos.length, 0);
+  let wallPhotoCount = 0;
+  try {
+    wallPhotoCount = await getWallPhotoCount();
+  } catch (error) {
+    console.error('读取照片墙数量失败', error);
+  }
+  const realPhotoCount = albums.reduce((total, album) => total + album.photos.length, 0) + wallPhotoCount;
   const latestAlbum = albums.length > 0 ? albums[0] : { id: '', title: '照片墙', description: '查看摄影', cover: siteConfig.photoWallImage, date: '' };
 
   return (
