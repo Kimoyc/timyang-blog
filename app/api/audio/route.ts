@@ -2,7 +2,7 @@ import { getCloudflareContext } from '@opennextjs/cloudflare';
 import { siteConfig } from '../../../siteConfig';
 
 type AssetFetcher = { fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> };
-type AudioAsset = { bytes: Uint8Array; contentType: string };
+type AudioAsset = { bytes: Uint8Array<ArrayBuffer>; contentType: string };
 
 const audioFiles = new Map<string, string>();
 for (const song of siteConfig.localMusic) {

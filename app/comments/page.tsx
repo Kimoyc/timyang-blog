@@ -15,7 +15,7 @@ export default async function CommentsPage() {
   await connection();
   let activities: Awaited<ReturnType<typeof getSiteActivity>> = [];
   try {
-    activities = await getSiteActivity(20);
+    activities = await getSiteActivity(3);
   } catch (error) {
     console.error('读取最近动态失败', error);
   }

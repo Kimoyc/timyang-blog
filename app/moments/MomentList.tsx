@@ -7,6 +7,7 @@ import TargetEngagement from '../../components/TargetEngagement';
 import PhotoUpload, { type WallPhoto } from '../../components/PhotoUpload';
 import WallPhotoImage from '../../components/WallPhotoImage';
 import { articleDateToTimestamp } from '../../lib/articleDate';
+import type { SiteMoment } from '../../lib/siteData';
 
 function timeAgo(dateStr: string) {
   const date = new Date(dateStr);
@@ -18,14 +19,19 @@ function timeAgo(dateStr: string) {
   return `${date.getFullYear()}.${String(date.getMonth() + 1).padStart(2, '0')}.${String(date.getDate()).padStart(2, '0')}`;
 }
 
-type PublishedMoment = { id: string; date: string; content: string; location: string };
+type Moment = Omit<SiteMoment, 'images'> & { images?: string[] };
 const publishField = 'mt-2 w-full rounded-xl border border-slate-200 bg-white/85 px-3 py-2 focus-visible:outline-2 focus-visible:outline-indigo-500 dark:border-white/10 dark:bg-slate-900/80';
 
-export default function MomentList({ moments, photos = [], authorName, avatarUrl }: any) {
+export default function MomentList({ moments, photos = [], authorName, avatarUrl }: {
+  moments: SiteMoment[];
+  photos?: WallPhoto[];
+  authorName: string;
+  avatarUrl: string;
+}) {
   const [searchQuery, setSearchQuery] = useState('');
   const [sortOrder, setSortOrder] = useState<'desc' | 'asc'>('desc');
   const [lightbox, setLightbox] = useState<{ images: string[], index: number } | null>(null);
-  const [published, setPublished] = useState<PublishedMoment[]>([]);
+  const [published, setPublished] = useState<Moment[]>([]);
   const [wallPhotos, setWallPhotos] = useState<WallPhoto[]>(photos ?? []);
   const [editing, setEditing] = useState(false);
   const [sending, setSending] = useState(false);
@@ -149,7 +155,7 @@ export default function MomentList({ moments, photos = [], authorName, avatarUrl
     setLightbox({ ...lightbox, index: (lightbox.index - 1 + lightbox.images.length) % lightbox.images.length });
   };
 
-  const renderImages = (images: string[]) => {
+  const renderImages = (images?: string[]) => {
     if (!images || images.length === 0) return null;
     const count = images.length;
 
@@ -187,7 +193,7 @@ export default function MomentList({ moments, photos = [], authorName, avatarUrl
     );
   };
 
-  const renderMomentCard = (moment: any) => (
+  const renderMomentCard = (moment: Moment) => (
     <motion.div
       key={moment.id}
       id={`moment-${moment.id}`}
@@ -278,7 +284,7 @@ export default function MomentList({ moments, photos = [], authorName, avatarUrl
       {photo.caption && <p className="text-slate-800 dark:text-slate-200 text-[14px] md:text-[16px] leading-relaxed whitespace-pre-wrap font-medium break-words">{photo.caption}</p>}
 
       <div className="mt-4 md:mt-6 flex justify-start sm:justify-center">
-        <button type="button" onClick={() => setLightbox({ images: [photo.url], index: 0 })} className="max-w-full sm:max-w-[420px] overflow-hidden rounded-xl md:rounded-2xl border border-slate-200/50 dark:border-white/10 shadow-lg cursor-zoom-in group/photo">
+        <button type="button" onClick={() => setLightbox({ images: [photo.url], index: 0 })} className="block w-full max-w-[420px] overflow-hidden rounded-xl md:rounded-2xl border border-slate-200/50 dark:border-white/10 shadow-lg cursor-zoom-in group/photo">
           <WallPhotoImage photo={photo} />
         </button>
       </div>
