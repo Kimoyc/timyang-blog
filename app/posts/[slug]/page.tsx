@@ -3,6 +3,11 @@ const workerContent: Record<string, Record<string, string>> = contentFiles;
 import matter from 'gray-matter';
 import { renderMarkdown } from '../../../lib/renderMarkdown.mjs';
 import Link from 'next/link';
+import { connection } from 'next/server';
+import { notFound } from 'next/navigation';
+import { getBindings } from '../../../lib/momentsStore';
+import { withArticleEdits } from '../../../lib/articleEdits';
+import ArticleEditor from './ArticleEditor';
 
 
 // 引入高亮主题
@@ -55,7 +60,20 @@ function extractToc(content: string) {
 
 async function getPostData(slug: string) {
   const fileContents = workerContent.posts[slug + ".md"];
+  if (typeof fileContents !== 'string') notFound();
   let { data, content } = matter(fileContents);
+  try {
+    const { COMMENTS_DB: db } = await getBindings();
+    if (db) {
+      const edit = await withArticleEdits(db, () => db.prepare(
+        'SELECT content FROM article_edits WHERE slug = ?',
+      ).bind(slug).first<{ content: string }>());
+      if (edit) content = edit.content;
+    }
+  } catch (error) {
+    console.error('Unable to read article edit', error);
+  }
+  const source = content;
 
   // ==========================================
   // 🌟 前台渲染清洗区：终极防吞换行补丁！
@@ -88,6 +106,7 @@ async function getPostData(slug: string) {
 
   return {
     slug,
+    source,
     contentHtml: processedContent.toString(),
     toc: extractToc(content),
     title: data.title,
@@ -109,6 +128,7 @@ function getRecentPosts(currentSlug: string) {
 }
 
 export default async function Post({ params }: { params: Promise<{ slug: string }> }) {
+  await connection();
   const resolvedParams = await params;
   const postData = await getPostData(resolvedParams.slug);
   const recentPosts = getRecentPosts(resolvedParams.slug);
@@ -132,7 +152,7 @@ export default async function Post({ params }: { params: Promise<{ slug: string 
                   {postData.title}
                 </h1>
 
-                {/* ✅ 前端展示：修改此篇的特权按钮已经彻底移除 */}
+                <ArticleEditor slug={postData.slug} source={postData.source} />
 
                 <div className="flex flex-wrap items-center gap-2 md:gap-3">
                   <div className="flex items-center gap-1.5 md:gap-2 text-indigo-700 dark:text-indigo-400 font-bold bg-white/30 dark:bg-slate-900/50 px-3 md:px-4 py-1.5 md:py-2 rounded-full w-max text-xs md:text-sm transition-colors duration-700 shadow-sm border border-white/20 dark:border-white/5">
