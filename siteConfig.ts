@@ -66,6 +66,6 @@ export const siteConfig = {
     maxOutputTokens: 150,
     temperature: 0.85,
   },
-  friendLinkApplyFormat: "名称：Timyang的博客\n简介：欢迎来到 Timyang 的博客\n链接：https://666666.wtf\n头像：https://666666.wtf/timyang-avatar.jpg",
+  friendLinkApplyFormat: "名称：Timyang的博客\n简介：欢迎来到 Timyang 的博客\n链接：https://timyang.top\n头像：https://timyang.top/timyang-avatar.jpg",
   enableLevelSystem: true,
 };
