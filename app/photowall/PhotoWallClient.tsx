@@ -4,6 +4,7 @@ import { useState, useMemo, useEffect } from 'react';
 import Navbar from '../../components/Navbar';
 import PageTransition from '../../components/PageTransition';
 import { albums, Album } from '../../data/albums';
+import PhotoUpload, { type WallPhoto } from './PhotoUpload';
 
 export default function PhotoWallClient() {
   const [currentAlbum, setCurrentAlbum] = useState<Album | null>(null);
@@ -12,6 +13,24 @@ export default function PhotoWallClient() {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeQuery, setActiveQuery] = useState('');
   const [isTransitioning, setIsTransitioning] = useState(false);
+  const [wallPhotos, setWallPhotos] = useState<WallPhoto[]>([]);
+  const [photoStatus, setPhotoStatus] = useState('');
+
+  useEffect(() => {
+    const controller = new AbortController();
+    async function loadPhotos() {
+      try {
+        const response = await fetch('/api/photos', { signal: controller.signal });
+        if (!response.ok) throw new Error('Unable to load wall photos');
+        const { photos }: { photos: WallPhoto[] } = await response.json();
+        setWallPhotos((previous) => [...previous, ...photos.filter(({ id }) => !previous.some((photo) => photo.id === id))]);
+      } catch {
+        if (!controller.signal.aborted) setPhotoStatus((previous) => previous || '上传的照片暂时无法加载。');
+      }
+    }
+    void loadPhotos();
+    return () => controller.abort();
+  }, []);
 
   useEffect(() => {
     setIsTransitioning(true);
@@ -38,6 +57,7 @@ export default function PhotoWallClient() {
 
     return { matchedAlbums, matchedPhotos };
   }, [activeQuery]);
+  const visibleWallPhotos = wallPhotos.filter(({ caption }) => caption.toLowerCase().includes(activeQuery));
 
   return (
     <div className="min-h-screen relative pb-32">
@@ -69,6 +89,17 @@ export default function PhotoWallClient() {
               </div>
 
               <div className={`transition-opacity duration-300 ease-in-out ${isTransitioning ? 'opacity-0 scale-95' : 'opacity-100 scale-100'}`}>
+                {photoStatus && <p role="status" className="mb-5 text-sm text-slate-700 dark:text-slate-200">{photoStatus}</p>}
+                {visibleWallPhotos.length > 0 && (
+                  <div className="mb-12 columns-1 gap-6 space-y-6 sm:columns-2 lg:columns-3">
+                    {visibleWallPhotos.map((photo) => (
+                      <button key={photo.id} type="button" onClick={() => setSelectedImage(photo)} className="block w-full cursor-zoom-in break-inside-avoid overflow-hidden rounded-2xl border border-white/40 bg-white/65 text-left shadow-lg backdrop-blur-md dark:border-white/10 dark:bg-slate-800/70">
+                        <img src={photo.url} alt={photo.caption || '照片墙照片'} loading="lazy" className="w-full" />
+                        {photo.caption && <p className="whitespace-pre-wrap break-words px-4 py-3 text-sm text-slate-800 dark:text-slate-200">{photo.caption}</p>}
+                      </button>
+                    ))}
+                  </div>
+                )}
 
                 {activeQuery && matchedPhotos.length > 0 && (
                   <div className="mb-16">
@@ -135,7 +166,7 @@ export default function PhotoWallClient() {
                   ))}
                 </div>
 
-                {activeQuery && matchedAlbums.length === 0 && matchedPhotos.length === 0 && (
+                {activeQuery && matchedAlbums.length === 0 && matchedPhotos.length === 0 && visibleWallPhotos.length === 0 && (
                   <div className="text-center py-20 text-slate-500 font-medium">
                     没有找到相关的记忆...
                   </div>
@@ -194,6 +225,13 @@ export default function PhotoWallClient() {
 
         </div>
       </PageTransition>
+
+      {!currentAlbum && <PhotoUpload onPublish={(photo) => {
+        setSearchQuery('');
+        setActiveQuery('');
+        setWallPhotos((previous) => [photo, ...previous]);
+        setPhotoStatus('照片已发布。');
+      }} />}
 
       {selectedImage && (
         <div

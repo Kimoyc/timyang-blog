@@ -1,7 +1,5 @@
-import { timingSafeEqual } from 'node:crypto';
-import { getBindings, withTables, getMomentsSnapshot, type Moment } from '../../../lib/momentsStore';
+import { getBindings, withTables, getMomentsSnapshot, verifyEditorPin, editorPinPattern, type Moment } from '../../../lib/momentsStore';
 
-const pinPattern = /^[0-9]{6}$/;
 const unavailable = () => Response.json({ error: '说说服务暂不可用。' }, { status: 503 });
 
 export async function GET() {
@@ -52,35 +50,18 @@ async function mutateMoment(request: Request, deleting: boolean) {
   const id = typeof input?.id === 'string' ? input.id : '';
   const fileId = id.startsWith('file-') ? id.slice(5) : '';
   const isPublishedId = /^published-[a-f0-9-]{36}$/.test(id);
-  if (deleting && (!pinPattern.test(pin) || (!isPublishedId && (!fileId || fileId.length > 255)))) {
-    return Response.json({ error: '说说编号或六位数字密码无效。' }, { status: 400 });
+  if (deleting && (!editorPinPattern.test(pin) || (!isPublishedId && (!fileId || fileId.length > 255)))) {
+    return Response.json({ error: '说说编号或六位数字编辑密码无效。' }, { status: 400 });
   }
-  if (!deleting && (!pinPattern.test(pin) || !content || content.length > 2000 || location.length > 80)) {
-    return Response.json({ error: '请填写正文和 6 位数字密码。正文最多 2000 字，地点最多 80 字。' }, { status: 400 });
+  if (!deleting && (!editorPinPattern.test(pin) || !content || content.length > 2000 || location.length > 80)) {
+    return Response.json({ error: '请填写正文和 6 位数字编辑密码。正文最多 2000 字，地点最多 80 字。' }, { status: 400 });
   }
 
   try {
-    const { COMMENTS_DB: db, MOMENTS_PUBLISH_PIN: secret } = await getBindings();
-    if (!db || !secret || !pinPattern.test(secret)) {
-      return Response.json({ error: '站长尚未配置发布密码。' }, { status: 503 });
-    }
-    const windowStart = Math.floor(Date.now() / 60_000) * 60_000;
-    const attempt = await withTables(db, () => db.prepare(
-      `INSERT INTO moment_publish_limit (id, window_start, attempts) VALUES (1, ?, 1)
-       ON CONFLICT(id) DO UPDATE SET window_start = excluded.window_start,
-         attempts = CASE WHEN moment_publish_limit.window_start = excluded.window_start
-           THEN moment_publish_limit.attempts + 1 ELSE 1 END
-       WHERE moment_publish_limit.window_start < excluded.window_start
-          OR (moment_publish_limit.window_start = excluded.window_start AND moment_publish_limit.attempts < 8)
-       RETURNING attempts`,
-    ).bind(windowStart).first<{ attempts: number }>());
-    if (!attempt) {
-      return Response.json({ error: '核验过于频繁，请稍后再试。' }, { status: 429 });
-    }
-
-    if (!timingSafeEqual(Buffer.from(pin), Buffer.from(secret))) {
-      return Response.json({ error: '密码不正确。' }, { status: 403 });
-    }
+    const { COMMENTS_DB: db, editorPin } = await getBindings();
+    if (!db) return unavailable();
+    const rejection = await verifyEditorPin(db, pin, editorPin);
+    if (rejection) return rejection;
 
     if (deleting) {
       if (isPublishedId) {

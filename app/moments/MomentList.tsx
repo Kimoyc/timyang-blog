@@ -210,7 +210,7 @@ export default function MomentList({ moments, authorName, avatarUrl }: any) {
       {deletingId === moment.id && (
         <form className="mt-4 border-t border-slate-200/60 pt-4 text-sm dark:border-white/10" onSubmit={(event) => deleteMoment(event, moment.id)}>
           <label className="block max-w-xs font-semibold text-slate-800 dark:text-slate-100">
-            输入发布密码以删除这条说说
+            输入编辑密码以删除这条说说
             <input className={publishField} name="pin" type="password" inputMode="numeric" autoComplete="off" required pattern="[0-9]{6}" maxLength={6} />
           </label>
           <button type="submit" disabled={sending} className="mt-3 rounded-xl bg-rose-700 px-4 py-2 font-bold text-white hover:bg-rose-800 disabled:opacity-50">
@@ -254,7 +254,7 @@ export default function MomentList({ moments, authorName, avatarUrl }: any) {
             <textarea className={publishField} name="content" required rows={5} maxLength={2000} />
           </label>
           <label className="mt-4 block font-semibold">
-            发布密码
+            编辑密码
             <input className={publishField} name="pin" type="password" inputMode="numeric" autoComplete="off" required pattern="[0-9]{6}" maxLength={6} placeholder="6 位数字" />
           </label>
           <button type="submit" disabled={sending} className="mt-4 rounded-xl bg-indigo-600 px-4 py-2 font-bold text-white hover:bg-indigo-700 disabled:opacity-50">
