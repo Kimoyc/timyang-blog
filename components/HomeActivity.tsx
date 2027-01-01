@@ -39,7 +39,7 @@ export default function HomeActivity({ activities, limit }: { activities: Activi
         <span aria-hidden="true" className="h-4 w-1 rounded-full bg-indigo-500" />
         全站动态
       </h2>
-      <div className="grid flex-1 grid-cols-3 divide-x divide-slate-500/20 rounded-xl sm:rounded-2xl border border-slate-500/20">
+      <div className="grid flex-1 grid-rows-3 divide-y divide-slate-500/20 rounded-xl border border-slate-500/20 sm:grid-cols-3 sm:grid-rows-none sm:divide-x sm:divide-y-0 sm:rounded-2xl">
         <ActivityFeed compactOnMobile title="评论" href="/comments#messages" items={commentItems} empty={commentStatus} />
         <ActivityFeed compactOnMobile title="说说" href="/moments" items={activities.filter(item => item.type !== 'post')} empty="暂无说说。" />
         <ActivityFeed compactOnMobile title="文章" href="/articles" items={activities.filter(item => item.type === 'post')} empty="暂无文章。" />

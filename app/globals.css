@@ -128,12 +128,31 @@ input[type=range]::-webkit-slider-thumb {
   }
 }
 
+@media (width < 640px) and (height < 640px) {
+  .home-activity > h2 {
+    margin-bottom: 0.25rem;
+  }
+
+  .home-activity-row {
+    grid-template-columns: 2.5rem minmax(0, 1fr);
+    padding-block: 0.125rem;
+  }
+
+  .home-activity-label {
+    flex-direction: row;
+  }
+
+  .home-activity-item {
+    padding-block: 0.125rem;
+  }
+}
+
 @media (max-width: 639px) and (min-height: 700px) {
   .home-activity {
     padding: 1rem;
   }
 
-  .home-activity-column {
+  .home-activity-row {
     padding: 0.625rem;
   }
 
