@@ -215,9 +215,9 @@ export default async function Post({ params }: { params: Promise<{ slug: string 
                   .prose h3 { font-size: 1.2rem !important; font-weight: 700 !important; margin-bottom: 0.8rem !important; color: inherit !important; }
                   .prose p { font-size: 0.95rem !important; line-height: 1.75 !important; color: inherit !important; }
                   
-                  .prose a { color: #6366f1 !important; text-decoration: none !important; font-weight: 600 !important; border-bottom: 1px dashed #6366f1 !important; transition: all 0.3s ease !important; }
-                  .prose a:hover { color: #4f46e5 !important; border-bottom-style: solid !important; background-color: rgba(99, 102, 241, 0.1) !important; padding: 0 0.2rem !important; border-radius: 0.2rem !important; }
-                  .dark .prose a { color: #818cf8 !important; border-bottom-color: #818cf8 !important; }
+                  .prose a { color: #367db2 !important; text-decoration: none !important; font-weight: 600 !important; border-bottom: 1px dashed #367db2 !important; transition: all 0.3s ease !important; }
+                  .prose a:hover { color: #c94d72 !important; border-bottom-style: solid !important; background-color: rgba(232, 136, 163, 0.12) !important; padding: 0 0.2rem !important; border-radius: 0.2rem !important; }
+                  .dark .prose a { color: #65add8 !important; border-bottom-color: #65add8 !important; }
                   .dark .prose a:hover { color: #a5b4fc !important; background-color: rgba(129, 140, 248, 0.15) !important; }
 
                   .prose ul { list-style-type: disc !important; padding-left: 1.5rem !important; font-size: 0.95rem !important; }
@@ -231,8 +231,8 @@ export default async function Post({ params }: { params: Promise<{ slug: string 
                   
                   /* 🌟 引用块专属果冻极客风样式补丁 */
                   .prose blockquote {
-                    border-left: 4px solid #6366f1 !important;
-                    background-color: rgba(99, 102, 241, 0.05) !important;
+                    border-left: 4px solid #e888a3 !important;
+                    background-color: rgba(232, 136, 163, 0.08) !important;
                     padding: 1rem 1.5rem !important;
                     margin: 1.5rem 0 !important;
                     border-radius: 0 1.25rem 1.25rem 0 !important;
@@ -244,7 +244,7 @@ export default async function Post({ params }: { params: Promise<{ slug: string 
                     color: inherit !important;
                   }
                   .dark .prose blockquote {
-                    border-left-color: #818cf8 !important;
+                    border-left-color: #ea829e !important;
                     background-color: rgba(129, 140, 248, 0.1) !important;
                     color: #94a3b8 !important;
                   }
@@ -277,7 +277,7 @@ export default async function Post({ params }: { params: Promise<{ slug: string 
                     margin: 1.5rem 0 !important;
                     font-size: 0.95rem !important;
                   }
-                  .prose thead { background-color: rgba(99, 102, 241, 0.08) !important; }
+                  .prose thead { background-color: rgba(75, 152, 203, 0.1) !important; }
                   .prose th, .prose td {
                     border: 1px solid #cbd5e1 !important;
                     padding: 0.5rem 0.85rem !important;
@@ -288,8 +288,8 @@ export default async function Post({ params }: { params: Promise<{ slug: string 
                   .dark .prose th, .dark .prose td { border-color: #475569 !important; }
 
                   .prose code::before, .prose code::after { content: none !important; }
-                  .prose p code, .prose li code { background-color: rgba(99, 102, 241, 0.1) !important; color: #6366f1 !important; padding: 0.1rem 0.3rem !important; border-radius: 0.25rem !important; font-weight: 600 !important; font-size: 0.85em !important; }
-                  .dark .prose p code, .dark .prose li code { background-color: rgba(99, 102, 241, 0.2) !important; color: #818cf8 !important; }
+                  .prose p code, .prose li code { background-color: rgba(75, 152, 203, 0.12) !important; color: #367db2 !important; padding: 0.1rem 0.3rem !important; border-radius: 0.25rem !important; font-weight: 600 !important; font-size: 0.85em !important; }
+                  .dark .prose p code, .dark .prose li code { background-color: rgba(75, 152, 203, 0.2) !important; color: #98cae8 !important; }
                   .prose img { display: block !important; margin: 1.5rem auto !important; border-radius: 1rem !important; box-shadow: 0 10px 30px rgba(0,0,0,0.1) !important; max-width: 100% !important; height: auto !important; }
 
                   .prose pre code .hljs-comment, .prose pre code .hljs-quote { color: #5c6370 !important; font-style: italic !important; }

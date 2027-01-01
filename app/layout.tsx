@@ -45,7 +45,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             <div className="flex flex-1 flex-col">
               <div className="fixed inset-0 z-[-1] pointer-events-none overflow-hidden">
                 {!siteConfig.useGradient && <BackgroundSlider />}
-                <div className="absolute inset-0 bg-white/35 dark:bg-slate-900/50"
+                <div className="absolute inset-0 bg-gradient-to-br from-[#fef5f7]/35 via-white/25 to-[#e2f0f9]/35 dark:from-[#162d42]/55 dark:via-[#101826]/50 dark:to-[#431524]/45"
                   style={siteConfig.useGradient ? {
                     backgroundImage: `linear-gradient(145deg, ${siteConfig.themeColors.join(', ')})`,
                     backgroundBlendMode: 'soft-light',

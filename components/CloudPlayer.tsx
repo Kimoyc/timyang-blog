@@ -80,7 +80,7 @@ export default function CloudPlayer() {
   return (
     <>
       <style>{`
-        input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 12px; height: 12px; border-radius: 50%; background: #6366f1; cursor: pointer; transition: transform 0.1s; }
+        input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 12px; height: 12px; border-radius: 50%; background: linear-gradient(135deg, #4b98cb, #e888a3); cursor: pointer; transition: transform 0.1s; }
         input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.3); }
         @keyframes safeWave { 0%, 100% { height: 4px; } 50% { height: 28px; } }
         .safe-wave { animation: safeWave 1s ease-in-out infinite; transform-origin: bottom; will-change: height; }
@@ -90,7 +90,8 @@ export default function CloudPlayer() {
         className="h-full w-full rounded-3xl bg-white/40 dark:bg-slate-800/50 backdrop-blur-md border border-white/40 dark:border-white/10 shadow-xl p-3 sm:p-6 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 sm:flex sm:flex-col sm:items-stretch sm:gap-0 sm:justify-between transition-all duration-700 hover:scale-[1.02] relative group overflow-hidden cursor-pointer"
       >
         <Link href="/music" aria-label="打开音乐馆" className="absolute inset-0 z-20 rounded-3xl focus-visible:-outline-offset-4" />
-        <div className={`absolute -top-20 -right-20 w-48 h-48 bg-indigo-500/20 blur-[50px] rounded-full transition-opacity duration-1000 ${isPlaying ? 'opacity-100' : 'opacity-30'}`}></div>
+        <div className={`absolute -top-20 -right-20 w-48 h-48 bg-purple-300/25 blur-[50px] rounded-full transition-opacity duration-1000 ${isPlaying ? 'opacity-100' : 'opacity-30'}`}></div>
+        <div className={`absolute -bottom-20 -left-20 w-44 h-44 bg-indigo-400/25 blur-[50px] rounded-full transition-opacity duration-1000 ${isPlaying ? 'opacity-100' : 'opacity-30'}`}></div>
 
         <div className="flex min-w-0 items-center gap-2 sm:gap-5 relative z-10 sm:mb-6 sm:mt-2">
           <div
@@ -130,7 +131,7 @@ export default function CloudPlayer() {
             value={progress}
             onChange={safeHandleSeek}
             className="min-w-0 flex-1 h-1.5 bg-white/40 dark:bg-slate-700/50 rounded-full appearance-none outline-none cursor-pointer shadow-inner"
-            style={{ background: `linear-gradient(to right, #818cf8 ${progress}%, rgba(148,163,184,0.4) ${progress}%)` }}
+            style={{ background: `linear-gradient(to right, #4b98cb 0%, #e888a3 ${progress}%, rgba(148,163,184,0.35) ${progress}%)` }}
           />
           <span className="w-8 sm:w-10">{formatTime(duration)}</span>
         </div>
@@ -155,7 +156,7 @@ export default function CloudPlayer() {
             type="button"
             aria-label={isPlaying ? "暂停" : "播放"}
             onClick={safeTogglePlay}
-            className="size-10 sm:size-12 touch-manipulation bg-indigo-500 text-white rounded-full flex items-center justify-center shadow-lg hover:bg-indigo-600 hover:scale-110 active:scale-95 transition-all border-2 border-white/50 dark:border-slate-600"
+            className="size-10 sm:size-12 touch-manipulation bg-gradient-to-br from-indigo-400 to-purple-400 text-white rounded-full flex items-center justify-center shadow-lg shadow-indigo-500/25 hover:from-indigo-500 hover:to-purple-500 hover:scale-110 active:scale-95 transition-all border-2 border-white/60 dark:border-white/25"
           >
             {isPlaying ? <svg className="size-4 sm:size-5" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg> : <svg className="size-4 sm:size-5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l12-7z"/></svg>}
           </button>

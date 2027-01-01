@@ -152,7 +152,7 @@ export default function ClientTOC({ toc, embedded = false }: { toc: TocItem[]; e
               `}
             >
               {isActive && (
-                <span className="absolute left-[-5px] top-[50%] -translate-y-[50%] w-[6px] h-[6px] rounded-full bg-indigo-500 shadow-[0_0_8px_rgba(99,102,241,0.8)]"></span>
+                <span className="absolute left-[-5px] top-[50%] -translate-y-[50%] w-[6px] h-[6px] rounded-full bg-indigo-500 shadow-[0_0_8px_rgba(75,152,203,0.8)]"></span>
               )}
               {displayText}
             </button>
