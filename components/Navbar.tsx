@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useState, useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
 import { motion, AnimatePresence, useMotionValue, useSpring, useTransform, PanInfo } from 'framer-motion';
+import { Ellipsis } from 'lucide-react';
 import { siteConfig } from '../siteConfig';
 
 export default function Navbar() {
@@ -34,20 +35,6 @@ export default function Navbar() {
     if (deltaAngle < -180) deltaAngle += 360;
     rawRotation.set(rawRotation.get() + deltaAngle);
   };
-
-  // --- 🌟 物理引擎：手机端按钮拖拽逻辑 ---
-  const dragY = useMotionValue(0);
-  const [constraints, setConstraints] = useState({ top: 0, bottom: 0 });
-
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const vh = window.innerHeight;
-      setConstraints({
-        top: -(vh / 2) + 80,
-        bottom: (vh / 2) - 80
-      });
-    }
-  }, []);
 
   useEffect(() => {
     if (isMobileMenuOpen) rawRotation.set(0);
@@ -103,27 +90,17 @@ export default function Navbar() {
         </div>
       </header>
 
-      {/* 📱 手机端：可拖拽吸附的触发球 */}
       <div className="md:hidden">
-        <motion.button
-          drag="y"
-          dragConstraints={constraints}
-          dragElastic={0.1}
-          dragMomentum={false}
-          style={{ y: dragY }}
-          onClick={() => {
-            if (Math.abs(dragY.getVelocity()) < 10) {
-              setIsMobileMenuOpen(true);
-            }
-          }}
-          className={`fixed top-1/2 right-0 -translate-y-1/2 w-8 h-20 bg-indigo-500/80 backdrop-blur-xl rounded-l-full shadow-[-3px_0_12px_rgba(99,102,241,0.35)] z-[60] flex items-center justify-center transition-all duration-500 border-y border-l border-white/30 touch-none ${isMobileMenuOpen ? 'translate-x-full opacity-0 pointer-events-none' : 'translate-x-0 opacity-100'}`}
+        <button
+          type="button"
+          aria-label="打开导航菜单"
+          aria-expanded={isMobileMenuOpen}
+          onClick={() => setIsMobileMenuOpen(true)}
+          disabled={isMobileMenuOpen}
+          className="fixed right-4 bottom-11 z-[60] flex size-11 items-center justify-center rounded-full border border-white/40 bg-white/60 text-slate-700 shadow-xl backdrop-blur-xl transition-transform active:scale-90 disabled:opacity-0 dark:border-white/10 dark:bg-slate-800/60 dark:text-slate-200"
         >
-          <div className="flex flex-col gap-1 items-center justify-center mr-1">
-            <div className="w-1.5 h-1.5 bg-white/90 rounded-full"></div>
-            <div className="w-1.5 h-1.5 bg-white/90 rounded-full"></div>
-            <div className="w-1.5 h-1.5 bg-white/90 rounded-full"></div>
-          </div>
-        </motion.button>
+          <Ellipsis size={24} aria-hidden="true" />
+        </button>
 
         {/* 2. 居中展开的巨型全圆转轴 */}
         <AnimatePresence>
