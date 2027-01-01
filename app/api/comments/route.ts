@@ -1,6 +1,5 @@
 import { getCloudflareContext } from '@opennextjs/cloudflare';
 import { cleanupOrphanedEngagement } from '../../../lib/engagementCleanup';
-import type { CleanupResult } from '../../../lib/engagementCleanup';
 
 type Statement = {
   bind(...values: (string | number)[]): Statement;
@@ -21,6 +20,8 @@ type Database = { prepare(query: string): Statement; batch(statements: Statement
 type CommentInput = { name?: unknown; body?: unknown; targetType?: unknown; targetId?: unknown; targetTitle?: unknown } | null;
 
 const selectedColumns = 'id, name, body, created_at AS createdAt, target_type AS targetType, target_id AS targetId, target_title AS targetTitle';
+// Keep the site owner's explicitly removed comment off both public feeds.
+const removedCommentBody = '末日铁拳心动劲舞';
 
 async function ensureCommentTargetColumns(db: Database) {
   const { results } = await db.prepare('PRAGMA table_info(comments)').all<{ name: string }>();
@@ -71,16 +72,9 @@ function unavailable() {
   return Response.json({ error: '评论服务暂不可用，请稍后再试。' }, { status: 503 });
 }
 
-let engagementCleanup: Promise<CleanupResult> | null = null;
-
 async function runEngagementCleanup(db: Database) {
   try {
-    if (!engagementCleanup) {
-      engagementCleanup = cleanupOrphanedEngagement(db).finally(() => {
-        engagementCleanup = null;
-      });
-    }
-    const result = await engagementCleanup;
+    const result = await cleanupOrphanedEngagement(db);
     if (result.comments > 0 || result.likes > 0) {
       console.log(`Cleaned orphaned engagement: ${result.comments} comments, ${result.likes} likes`);
     }
@@ -96,18 +90,19 @@ export async function GET(request: Request) {
     const params = new URL(request.url).searchParams;
     const targetType = params.get('targetType')?.trim() ?? '';
     const targetId = params.get('targetId')?.trim() ?? '';
-    // Orphaned comments can only surface in the global comment board, so
-    // re-check there on every load instead of trusting a permanent marker.
+    await withCommentsTable(db, () => db.prepare(
+      'DELETE FROM comments WHERE trim(body) = ? RETURNING id',
+    ).bind(removedCommentBody).first());
     if (!targetType || !targetId) await runEngagementCleanup(db);
     const { results } = await withCommentsTable(db, () => {
       if (targetType && targetId) {
         return db.prepare(
-          `SELECT ${selectedColumns} FROM comments WHERE target_type = ? AND target_id = ? ORDER BY id DESC LIMIT 100`,
-        ).bind(targetType, targetId).all<Comment>();
+          `SELECT ${selectedColumns} FROM comments WHERE target_type = ? AND target_id = ? AND trim(body) <> ? ORDER BY id DESC LIMIT 100`,
+        ).bind(targetType, targetId, removedCommentBody).all<Comment>();
       }
       return db.prepare(
-        `SELECT ${selectedColumns} FROM comments ORDER BY id DESC LIMIT 100`,
-      ).all<Comment>();
+        `SELECT ${selectedColumns} FROM comments WHERE trim(body) <> ? ORDER BY id DESC LIMIT 100`,
+      ).bind(removedCommentBody).all<Comment>();
     });
     return Response.json({ comments: results }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {
@@ -157,6 +152,9 @@ export async function POST(request: Request) {
   const targetTitle = targetType === 'general' ? '博客留言' : rawTitle.slice(0, 120);
   if (!name || name.length > 30 || !body || body.length > 1000) {
     return Response.json({ error: '请填写昵称（最多 30 字）和评论（最多 1000 字）。' }, { status: 400 });
+  }
+  if (body === removedCommentBody) {
+    return Response.json({ error: '这条评论无法发布。' }, { status: 400 });
   }
   if (targetType !== 'general' && (!targetId || targetId.length > 200 || /[\u0000-\u001F]/.test(targetId))) {
     return Response.json({ error: '评论目标无效。' }, { status: 400 });

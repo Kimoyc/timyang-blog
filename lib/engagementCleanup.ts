@@ -36,8 +36,8 @@ async function collectValidTargets(db: Database): Promise<TargetSet> {
     db.prepare('SELECT slug FROM published_articles').all<{ slug: string }>(),
     db.prepare('SELECT slug FROM removed_articles').all<{ slug: string }>(),
   ]));
-  for (const { slug } of removedArticles.results) targets.post.delete(slug);
   for (const { slug } of publishedArticles.results) targets.post.add(slug);
+  for (const { slug } of removedArticles.results) targets.post.delete(slug);
 
   try {
     const { results } = await db.prepare('SELECT id FROM wall_photos').all<{ id: string }>();
