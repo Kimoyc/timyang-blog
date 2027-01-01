@@ -18,7 +18,7 @@ import SiteDashboard from '../components/SiteDashboard';
 import { ToastProvider } from '../components/ToastProvider';
 
 import LatestPostsList from '../components/LatestPostsList';
-import ActivityFeed from '../components/ActivityFeed';
+import HomeActivity from '../components/HomeActivity';
 import LatestMoments from '../components/LatestMoments';
 import DanmakuBackground from '../components/DanmakuBackground';
 
@@ -105,7 +105,10 @@ export default async function Home() {
         <PageTransition>
           {/* 🌟 调整整体容器的内边距，适应手机端更小的屏幕 */}
           <div className="w-full max-w-6xl mx-auto mt-24 sm:mt-28 px-4 sm:px-6 lg:px-10 relative z-10">
-            <SearchBar posts={allPosts} />
+            <div className="mx-auto flex w-full max-w-2xl items-center gap-3">
+              <div className="min-w-0 flex-1"><SearchBar posts={allPosts} /></div>
+              <ThemeToggleBlock />
+            </div>
 
             <main className="flex flex-col gap-6 w-full mt-6">
               {/* 第一行：个人信息 + 播放器 */}
@@ -120,28 +123,15 @@ export default async function Home() {
                 </div>
               </div>
 
-              {/* 第二行：按顶部导航顺序排列：动态 → 说说（含照片）→ 文章 */}
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 w-full">
+              <HomeActivity activities={latestActivities} />
 
-                {/* 动态 */}
-                <div className="col-span-1 lg:col-span-8 min-w-0 flex flex-col min-h-[300px]">
-                  <ActivityFeed activities={latestActivities} compact />
-                </div>
-
-                {/* 说说与照片 */}
-                <div className="col-span-1 lg:col-span-4 min-w-0 flex flex-col min-h-[300px]">
+              <div className="grid w-full gap-6 lg:grid-cols-12">
+                <div className="min-w-0 lg:col-span-4">
                   <LatestMoments moments={allMoments} photos={wallPhotos} />
                 </div>
-
-                {/* 文章 */}
-                <div className="col-span-1 lg:col-span-8 flex flex-col min-h-[300px]">
+                <div className="min-w-0 lg:col-span-8">
                   <LatestPostsList posts={allPosts} />
                 </div>
-
-                {/* 主题切换 */}
-                <div className="col-span-1 lg:col-span-4 flex flex-col min-h-[160px]">
-                  <ThemeToggleBlock />
-                  </div>
               </div>
 
               {/* 每日选刊：位于首页内容矩阵下方 */}
