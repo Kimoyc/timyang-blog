@@ -1,4 +1,3 @@
-import 'katex/dist/katex.min.css';
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Noto_Serif_SC } from "next/font/google";
 import "./globals.css";
@@ -72,9 +71,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
                 </div>
               </div>
 
-              <div className="hidden md:block">
-                <FloatingPlayer />
-              </div>
+              <FloatingPlayer />
 
               <div className="md:hidden block">
                 <MobileBackButton />

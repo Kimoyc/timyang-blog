@@ -1,79 +1,91 @@
-"use client";
+'use client';
 
+import { Disc3, ListMusic, Pause, Play, SkipBack, SkipForward } from 'lucide-react';
+import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useMusic } from './MusicProvider';
-import { motion } from 'framer-motion';
-import { useState, useEffect } from 'react';
+
+const actionClass = 'grid size-9 shrink-0 place-items-center rounded-full text-slate-700 transition-colors hover:bg-indigo-100 dark:text-slate-200 dark:hover:bg-slate-700 sm:size-10';
+
+function formatTime(seconds: number) {
+  const total = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0;
+  return [Math.floor(total / 60), total % 60].map(part => String(part).padStart(2, '0')).join(':');
+}
 
 export default function FloatingPlayer() {
   const pathname = usePathname();
-  const { currentSong, isPlaying, togglePlay, nextSong, currentLyric, isLoading } = useMusic();
-  const [isMounted, setIsMounted] = useState(false);
-
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
-
-  // 这里只拦截还没有初始化的情况，不拦截首页
-  if (!isMounted || isLoading || !currentSong) return null;
-
-  // 【核心修复】：判断是否在首页或音乐馆。在这些页面让它隐身，但不销毁它！
-  const isHidden = pathname === '/' || pathname === '/music';
+  const {
+    currentSong, currentLyric, isPlaying, togglePlay, prevSong, nextSong, isLoading,
+    progress, currentTime, duration, handleSeek,
+  } = useMusic();
+  if (pathname === '/music' || pathname.startsWith('/music/')) return null;
 
   return (
-    <div className="fixed bottom-6 right-6 z-[9999]" style={{ pointerEvents: 'none' }}>
-      <motion.div
-        drag
-        dragMomentum={false} // 取消惯性
-        style={{ touchAction: 'none' }}
-        // 【核心魔法】：使用 framer-motion 平滑控制它的隐身与显现，并且动态控制点击穿透
-        animate={{
-          opacity: isHidden ? 0 : 1,
-          scale: isHidden ? 0.8 : 1,
-          pointerEvents: isHidden ? 'none' : 'auto',
-        }}
-        initial={false}
-        transition={{ duration: 0.3, ease: "easeInOut" }}
-        className="flex items-center gap-3 bg-white/70 dark:bg-slate-800/80 backdrop-blur-xl border border-white/40 dark:border-white/10 shadow-2xl p-2 pr-4 rounded-full transition-colors duration-700 cursor-grab active:cursor-grabbing"
+    <>
+      <div aria-hidden="true" className="h-[calc(4.75rem+env(safe-area-inset-bottom))]" />
+      <aside aria-label="悬浮音乐播放器"
+        className="fixed bottom-[calc(0.75rem+env(safe-area-inset-bottom))] left-3 right-[4.25rem] z-[55] flex min-h-13 items-center gap-1 rounded-full border border-white/60 bg-white/90 p-1.5 shadow-xl dark:border-white/15 dark:bg-slate-900/95 sm:left-1/2 sm:right-auto sm:w-[min(28rem,calc(100%_-_2rem))] sm:-translate-x-1/2 sm:gap-2"
       >
+        <Link href="/music" prefetch={false} className="flex min-w-0 flex-1 items-center gap-2 rounded-full sm:gap-3">
+          <div aria-hidden="true" className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-full bg-slate-900 text-white ring-1 ring-slate-500/40 sm:size-10">
+            {currentSong?.cover ? (
+              // The existing music provider supplies the current track artwork.
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={currentSong.cover} alt="" className="size-7 rounded-full object-cover sm:size-8" />
+            ) : <Disc3 size={20} />}
+          </div>
+          <div className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-bold leading-tight text-slate-900 dark:text-white">
+              {currentSong?.title || '音乐馆'}
+            </span>
+            <span className="block truncate text-[11px] leading-snug text-slate-600 dark:text-slate-300">
+              {(isPlaying && currentLyric) || currentSong?.artist || (isLoading ? '正在载入…' : '打开歌单')}
+            </span>
+          </div>
+        </Link>
 
-        {/* 旋转的光碟封面 */}
-        <div
-          className="w-10 h-10 rounded-full border border-white/50 shadow-sm flex-shrink-0 overflow-hidden relative animate-[spin_6s_linear_infinite] pointer-events-none"
-          style={{ animationPlayState: isPlaying ? 'running' : 'paused' }}
-        >
-          <img src={currentSong.cover} alt="" className="w-full h-full object-cover" />
-          <div className="absolute inset-0 bg-black/10"></div>
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-2.5 h-2.5 bg-white/80 backdrop-blur-sm rounded-full shadow-inner"></div>
-        </div>
-
-        {/* 歌曲信息与滚动歌词 */}
-        <div className="flex flex-col w-32 max-w-[120px] overflow-hidden pointer-events-none">
-          <span className="text-sm font-bold text-slate-900 dark:text-white truncate transition-colors duration-700">{currentSong.title}</span>
-          <span className="text-[10px] text-slate-500 dark:text-slate-400 truncate transition-colors duration-700">{currentLyric}</span>
-        </div>
-
-        {/* 控制按钮 */}
-        <div className="flex items-center gap-2 ml-1">
-          <button
-            aria-label={isPlaying ? "暂停" : "播放"}
-            onClick={(e) => { e.stopPropagation(); togglePlay(); }}
-            onPointerDown={(e) => e.stopPropagation()}
-            className="w-8 h-8 bg-gradient-to-br from-indigo-400 to-purple-400 text-white rounded-full flex items-center justify-center shadow-md shadow-indigo-500/25 hover:scale-110 transition-transform cursor-pointer"
-          >
-            {isPlaying ? <svg className="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg> : <svg className="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l12-7z"/></svg>}
-          </button>
-          <button
-            aria-label="下一首"
-            onClick={(e) => { e.stopPropagation(); nextSong(); }}
-            onPointerDown={(e) => e.stopPropagation()}
-            className="text-slate-600 dark:text-slate-300 hover:text-indigo-500 dark:hover:text-indigo-400 transition-colors cursor-pointer"
-          >
-            <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
-          </button>
-        </div>
-
-      </motion.div>
-    </div>
+        {currentSong && (
+          <>
+            <button type="button" aria-label={isPlaying ? '暂停' : '播放'} onClick={togglePlay}
+              className="grid size-9 shrink-0 place-items-center rounded-full border border-indigo-300 text-indigo-800 hover:bg-indigo-100 dark:border-indigo-400/60 dark:text-indigo-200 dark:hover:bg-indigo-950 sm:size-10">
+              {isPlaying ? <Pause size={15} fill="currentColor" aria-hidden="true" /> : <Play size={15} fill="currentColor" aria-hidden="true" />}
+            </button>
+            <button type="button" aria-label="下一首" onClick={nextSong} className={actionClass + ' hidden sm:grid'}>
+              <SkipForward size={17} fill="currentColor" aria-hidden="true" />
+            </button>
+          </>
+        )}
+        {currentSong ? (
+          <details key={pathname} className="shrink-0">
+            <summary aria-label="更多播放控制" className={actionClass + ' cursor-pointer list-none [&::-webkit-details-marker]:hidden'}>
+              <ListMusic size={19} aria-hidden="true" />
+            </summary>
+            <div className="absolute inset-x-0 bottom-full mb-2 rounded-2xl border border-white/60 bg-white p-3 text-slate-900 shadow-xl dark:border-white/15 dark:bg-slate-900 dark:text-white">
+              <div className="flex items-center gap-2 text-xs tabular-nums text-slate-600 dark:text-slate-300">
+                <span>{formatTime(currentTime)}</span>
+                <input type="range" min={0} max={100} value={progress || 0} disabled={!(duration > 0)}
+                  aria-label="播放进度" onChange={handleSeek} className="min-w-0 flex-1 cursor-pointer accent-indigo-600" />
+                <span>{formatTime(duration)}</span>
+              </div>
+              <div className="mt-1 flex items-center gap-1">
+                <button type="button" aria-label="上一首" onClick={prevSong} className={actionClass}>
+                  <SkipBack size={17} fill="currentColor" aria-hidden="true" />
+                </button>
+                <button type="button" aria-label="下一首" onClick={nextSong} className={actionClass + ' sm:hidden'}>
+                  <SkipForward size={17} fill="currentColor" aria-hidden="true" />
+                </button>
+                <Link href="/music" prefetch={false} className="ml-auto rounded-lg px-2 py-1.5 text-xs font-semibold text-indigo-700 hover:underline dark:text-indigo-200">
+                  打开音乐馆歌单
+                </Link>
+              </div>
+            </div>
+          </details>
+        ) : (
+          <Link href="/music" prefetch={false} aria-label="打开音乐馆歌单" className={actionClass}>
+            <ListMusic size={19} aria-hidden="true" />
+          </Link>
+        )}
+      </aside>
+    </>
   );
 }

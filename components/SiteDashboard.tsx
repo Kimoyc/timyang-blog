@@ -1,40 +1,65 @@
 "use client";
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 // 🌟 引入咱们的控制中心配置
 import { siteConfig } from '../siteConfig';
+
+const clockFormatter = new Intl.DateTimeFormat('en-GB', {
+  hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
+});
+const startDate = new Date(siteConfig.buildDate || '2027-01-01T00:00:00+08:00').getTime();
 
 export default function SiteDashboard() {
   const [timeStr, setTimeStr] = useState('');
   const [uptimeStr, setUptimeStr] = useState('');
+  const [clockRunning, setClockRunning] = useState(false);
 
-  // 系统稳定运行起始时间：2027-01-01 00:00:00（东八区）
-  const START_DATE = new Date(siteConfig.buildDate || '2027-01-01T00:00:00+08:00').getTime();
+  const dashboardRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const updateTime = () => {
       const now = new Date();
       // 格式化当前时间为 HH:MM:SS
-      setTimeStr(now.toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' }));
+      setTimeStr(clockFormatter.format(now));
 
       // 计算运行时间
-      const diff = Math.max(0, now.getTime() - START_DATE);
+      const diff = Math.max(0, now.getTime() - startDate);
       const days = Math.floor(diff / (1000 * 60 * 60 * 24));
       const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
       setUptimeStr(`${days}天 ${hours}小时`);
     };
 
-    updateTime(); // 初始执行一次
-    const timer = setInterval(updateTime, 1000);
-    return () => clearInterval(timer);
-  }, [START_DATE]);
+    let inView = false;
+    let timer: number | undefined;
+    function syncTimer() {
+      window.clearInterval(timer);
+      timer = undefined;
+      const shouldRun = inView && !document.hidden;
+      setClockRunning(shouldRun);
+      if (!shouldRun) return;
+      updateTime();
+      timer = window.setInterval(updateTime, 1000);
+    }
+
+    const observer = new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting;
+      syncTimer();
+    });
+    if (dashboardRef.current) observer.observe(dashboardRef.current);
+    document.addEventListener('visibilitychange', syncTimer);
+    return () => {
+      observer.disconnect();
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', syncTimer);
+    };
+  }, []);
 
   return (
     // 横向铺满 12 列的长条矩阵
-    <div className="md:col-span-12 rounded-3xl bg-white/40 dark:bg-slate-800/50 backdrop-blur-md border border-white/40 dark:border-white/10 shadow-xl overflow-hidden flex flex-col md:flex-row items-stretch transition-colors duration-700 h-auto md:h-20 group">
+    <div ref={dashboardRef} className="md:col-span-12 rounded-3xl bg-white/40 dark:bg-slate-800/50 backdrop-blur-md border border-white/40 dark:border-white/10 shadow-xl overflow-hidden flex flex-col md:flex-row items-stretch transition-colors duration-700 h-auto md:h-20 group">
 
       {/* 左侧：翻页时钟特效 (使用等宽字体) */}
-      <div className="bg-slate-900 dark:bg-black text-white px-8 py-4 md:py-0 flex items-center justify-center font-mono text-2xl md:text-3xl font-black tracking-widest shadow-inner relative overflow-hidden group-hover:text-indigo-400 transition-colors">
+      <div data-dashboard-clock className="bg-slate-900 dark:bg-black text-white px-8 py-4 md:py-0 flex items-center justify-center font-mono text-2xl md:text-3xl font-black tracking-widest shadow-inner relative overflow-hidden group-hover:text-indigo-400 transition-colors">
         <div className="absolute inset-0 bg-gradient-to-b from-white/10 to-transparent pointer-events-none"></div>
         {timeStr || '00:00:00'}
         {/* 模拟翻页中间的分割线 */}
@@ -46,7 +71,7 @@ export default function SiteDashboard() {
 
         {/* 运行时间 */}
         <div className="flex items-center gap-2">
-          <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>
+          <span className={`w-2 h-2 rounded-full bg-green-500 ${clockRunning ? 'motion-safe:animate-pulse' : ''}`}></span>
           <span>系统已稳定运行：<span className="text-indigo-600 dark:text-indigo-400 font-black">{uptimeStr}</span></span>
         </div>
 

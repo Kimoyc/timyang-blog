@@ -1,3 +1,4 @@
+import 'katex/dist/katex.min.css';
 import { cache } from 'react';
 import contentFiles from "../../../workers-content.json";
 const workerContent: Record<string, Record<string, string>> = contentFiles;

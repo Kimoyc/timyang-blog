@@ -337,7 +337,9 @@ export function MusicProvider({ children }: { children: ReactNode }) {
       setProgress((currentTime / (duration || 1)) * 100);
 
       if (lyrics.length > 0) {
-        const activeLyric = lyrics.slice().reverse().find(l => currentTime >= l.time);
+        let index = lyrics.length - 1;
+        while (index >= 0 && currentTime < lyrics[index].time) index--;
+        const activeLyric = lyrics[index];
         if (activeLyric && activeLyric.text !== currentLyric) {
           setCurrentLyric(activeLyric.text);
         }
@@ -438,7 +440,7 @@ export function MusicProvider({ children }: { children: ReactNode }) {
         <audio
           ref={audioRef}
           src={currentSong.src}
-          preload="auto"
+          preload="metadata"
           onPlay={() => {
             isTransitioningRef.current = false;
             shouldPlayRef.current = true;

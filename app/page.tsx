@@ -9,11 +9,11 @@ import { articleDateToTimestamp, formatArticleDate } from '../lib/articleDate';
 import { getWallPhotos } from '../lib/photosStore';
 import { buildActivities, getSiteMoments } from '../lib/siteData';
 
-import DailyBriefing from '../components/DailyBriefing';
+import briefingConfig from '../data/briefingConfig.json';
+import DeferredDailyBriefing from '../components/DeferredDailyBriefing';
 import PageTransition from '../components/PageTransition';
 import SearchBar from '../components/SearchBar';
 import { siteConfig } from '../siteConfig';
-import CloudPlayer from '../components/CloudPlayer';
 import ThemeToggleBlock from '../components/ThemeToggleBlock';
 import ProfileCard from '../components/ProfileCard';
 import SiteDashboard from '../components/SiteDashboard';
@@ -50,32 +50,35 @@ export default async function Home({ searchParams }: HomeProps) {
       const fileNames = fs.readdirSync(postsDirectory).filter(f => f.endsWith('.md'));
       allPosts = fileNames.map(fileName => {
         const fullPath = path.join(postsDirectory, fileName);
-        const { data, content } = matter(fs.readFileSync(fullPath, 'utf8'));
+        const { data } = matter(fs.readFileSync(fullPath, 'utf8'));
         const rawDate = data.date || '1970-01-01';
         return {
           slug: fileName.replace(/\.md$/, ''),
-          ...data,
           title: data.title || '',
           description: data.description || '',
-          content: content || '',
+          cover: data.cover,
+          tags: data.tags,
           date: rawDate,
           formattedDate: formatUpdateTime(rawDate)
         };
-      }).sort((a, b) => {
-        const dateA = articleDateToTimestamp(a.date);
-        const dateB = articleDateToTimestamp(b.date);
-        if (dateB !== dateA) return dateB - dateA;
-        return b.slug.localeCompare(a.slug);
       });
     }
   } catch (e) {}
-  try {
-    const { published, removed, metadata, pinned } = await getPublishedArticles();
+  const [onlineArticles, allMoments, wallPhotos] = await Promise.all([
+    getPublishedArticles().catch(error => {
+      console.error('读取在线发布文章失败', error);
+      return null;
+    }),
+    getSiteMoments(),
+    getWallPhotos(),
+  ]);
+
+  if (onlineArticles) {
+    const { published, removed, metadata, pinned } = onlineArticles;
     allPosts = allPosts.filter(({ slug }) => !removed.has(slug));
     allPosts.push(...published.map((article) => ({
       ...article,
       description: '',
-      content: '',
       cover: siteConfig.defaultPostCover,
       formattedDate: formatUpdateTime(article.date),
     })));
@@ -89,16 +92,13 @@ export default async function Home({ searchParams }: HomeProps) {
         tags: extra?.tags.length ? extra.tags : (post.tags ?? []),
       };
     });
-    allPosts.sort((a, b) => articleDateToTimestamp(b.date) - articleDateToTimestamp(a.date) || b.slug.localeCompare(a.slug));
-  } catch (error) {
-    console.error('读取在线发布文章失败', error);
   }
-
-  const [allMoments, wallPhotos] = await Promise.all([getSiteMoments(), getWallPhotos()]);
+  allPosts.sort((a, b) => articleDateToTimestamp(b.date) - articleDateToTimestamp(a.date) || b.slug.localeCompare(a.slug));
   // 说说时间流已合并文字说说与照片墙照片，统计时按页面实际展示的条目数计算。
   const momentCount = allMoments.length + wallPhotos.length;
   const attachedMomentPhotos = allMoments.reduce((total, moment) => total + (Array.isArray(moment.images) ? moment.images.length : 0), 0);
   const realPhotoCount = wallPhotos.length + attachedMomentPhotos;
+  const searchPosts = allPosts.map(({ slug, title, description, date, tags }) => ({ slug, title, description, date, tags }));
   const activityPreviewLimit = 3;
   const counts = { post: 0, moment: 0 };
   const latestActivities = buildActivities(
@@ -112,20 +112,13 @@ export default async function Home({ searchParams }: HomeProps) {
       <PageTransition>
         <main className="home-sections relative z-10 mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-10">
           <section id="home-overview" aria-label="首页概览" tabIndex={-1}
-            className="flex min-h-svh flex-col gap-2 pb-2 pt-[3.25rem] focus:outline-none sm:justify-center sm:gap-5 sm:pb-6 sm:pt-24 md:gap-6 md:pt-20">
+            className="flex min-h-svh flex-col gap-2 pb-[calc(4.75rem+env(safe-area-inset-bottom))] pt-[3.25rem] focus:outline-none sm:justify-center sm:gap-5 sm:pt-24 md:gap-6 md:pt-20">
             <div className="mx-auto flex w-full max-w-2xl items-center gap-3">
-              <div className="min-w-0 flex-1"><SearchBar posts={allPosts} /></div>
+              <div className="min-w-0 flex-1"><SearchBar posts={searchPosts} /></div>
               <ThemeToggleBlock />
             </div>
 
-            <div className="grid gap-3 sm:gap-5 md:gap-6 lg:grid-cols-[7fr_5fr]">
-              <div className="flex min-w-0 flex-col">
-                <ProfileCard postCount={allPosts.length} momentCount={momentCount} photoCount={realPhotoCount} />
-              </div>
-              <div className="flex min-w-0 flex-col">
-                <CloudPlayer />
-              </div>
-            </div>
+            <ProfileCard postCount={allPosts.length} momentCount={momentCount} photoCount={realPhotoCount} />
 
             <HomeActivity activities={latestActivities} limit={activityPreviewLimit} />
 
@@ -154,7 +147,7 @@ export default async function Home({ searchParams }: HomeProps) {
           </section>
 
           <div className="flex flex-col gap-6 pb-8 pt-4">
-            <DailyBriefing />
+            {briefingConfig.display.enabled && <DeferredDailyBriefing />}
             <SiteDashboard />
           </div>
         </main>
