@@ -1,36 +1,55 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Kimoyc 的博客
 
-## Getting Started
+个人文章、说说与照片记录，使用 Next.js、React、Tailwind CSS 和 Cloudflare Workers 搭建。线上地址为 [timyang.top](https://timyang.top)。
 
-First, run the development server:
+## 功能
+
+- **文章** `/articles` 支持 Markdown、封面、标签筛选及在线发布、编辑和删除。
+- **说说** `/moments` 将文字动态和照片合并为按时间排序的信息流，支持照片上传、点赞和评论。
+- **动态** `/comments` 汇总最近发布的内容及访客互动。
+- **音乐** `/music` 支持站内音频、进度跳转和同步歌词。
+- **可安装网页** 使用 PWA 清单和主屏幕图标，支持独立窗口启动。
+
+## 本地开发
+
+使用 Node.js 22 和 npm。在仓库根目录执行：
 
 ```bash
+npm ci
+node workers-content.mjs
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+打开 [localhost:3000](http://localhost:3000)。`next dev` 可用于开发界面和 Markdown 内容。需要验证 D1 接口时，使用 OpenNext 构建并通过 Wrangler 启动本地 Worker：
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+node workers-content.mjs
+npx opennextjs-cloudflare build
+npx wrangler dev
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+在线内容管理使用六位数字编辑密码。在本地用未跟踪的 `.dev.vars` 设置 `EDITOR_PIN`，在生产环境使用 Worker Secret。生产部署也兼容历史名称 `MOMENTS_PUBLISH_PIN`。
 
-## Learn More
+## 内容与配置
 
-To learn more about Next.js, take a look at the following resources:
+| 路径 | 用途 |
+| --- | --- |
+| `siteConfig.ts` | 站点名称、头像、背景、音乐及社交链接 |
+| `posts/`、`moments/` | 仓库中的 Markdown 文章及说说 |
+| `workers-content.mjs` | 生成 Worker 使用的 Markdown 内容快照 |
+| `wrangler.json` | Worker、静态资源及 `COMMENTS_DB` D1 绑定 |
+| `CHANGELOG.md` | 近期功能与修复记录 |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+通过网页发布的文章、说说、照片、评论和点赞存放在 D1。GitHub Release 的源码包不包含 D1 数据或生产 Secret。
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## 生产部署
 
-## Deploy on Vercel
+GitHub 的 `main` 由 Cloudflare Workers Builds 监听。当前 Worker 为 `xinghuisamablogs-666666`，使用以下命令：
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```bash
+node workers-content.mjs
+npx opennextjs-cloudflare build
+npx wrangler deploy
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+部署到其他账户时，先核对 Worker 名称、D1 绑定、域名与编辑密码。旧路径 `/timeline` 和 `/photowall` 分别重定向到 `/articles` 和 `/moments`。

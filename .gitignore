@@ -50,3 +50,6 @@ __pycache__/
 /.open-next/
 /.wrangler/
 /worker-dry-run/
+# Cloudflare local secrets
+.dev.vars
+.dev.vars.*
