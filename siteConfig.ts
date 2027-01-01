@@ -2,6 +2,7 @@
 
 export const siteConfig = {
   // 1. 网站标题与博主信息
+  url: "https://timyang.top",
   title: "Kimoyc的博客",
   faviconUrl: "/kimoyc-avatar.jpg",
   authorName: "Kimoyc",

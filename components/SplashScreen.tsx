@@ -10,7 +10,7 @@ export default function SplashScreen() {
 
   useEffect(() => {
     setIsMounted(true);
-    const hasSeenSplash = sessionStorage.getItem('hasSeenSplash') === 'true';
+    const hasSeenSplash = !document.documentElement.classList.contains('splash-pending');
 
     if (!hasSeenSplash) {
       setShow(true);
@@ -26,7 +26,7 @@ export default function SplashScreen() {
 
   const exitSplash = () => {
     setShow(false);
-    sessionStorage.setItem('hasSeenSplash', 'true');
+    try { sessionStorage.setItem('hasSeenSplash', 'true'); } catch { /* Storage disabled */ }
 
     // 【核心解封】：动画快结束时，给 html 加上类名，CSS 会自动把内容显示出来
     setTimeout(() => {
@@ -40,6 +40,7 @@ export default function SplashScreen() {
     <AnimatePresence>
       {show && (
         <motion.div
+          aria-hidden="true"
           key="splash-screen-container"
           exit={{ opacity: 0, scale: 1.1, filter: "blur(20px)" }}
           transition={{ duration: 0.8, ease: "easeInOut" }}

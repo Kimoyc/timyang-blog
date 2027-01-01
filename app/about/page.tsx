@@ -8,13 +8,19 @@ import { renderMarkdown } from '../../lib/renderMarkdown.mjs';
 import 'highlight.js/styles/atom-one-dark.css';
 import 'katex/dist/katex.min.css';
 
-import Navbar from '../../components/Navbar';
 import PageTransition from '../../components/PageTransition';
 import AboutClient from '../../components/AboutClient';
 import { Suspense } from 'react';
 import { connection } from 'next/server';
 import { getMomentsSnapshot } from '../../lib/momentsStore';
 import { getPublishedArticles } from '../../lib/articleEdits';
+import { siteConfig } from '../../siteConfig';
+
+export const metadata = {
+  title: "关于我 | " + siteConfig.title,
+  description: "了解 " + siteConfig.authorName + " 的个人简介、学习经历和近期更新。",
+  alternates: { canonical: "/about" },
+};
 
 function getDirActivities(dirName: string, typeLabel: '文章' | '说说', linkPrefix: string) {
   const dirPath = path.join(process.cwd(), dirName);
@@ -99,7 +105,6 @@ export default async function AboutPage() {
 
   return (
     <div className="min-h-screen relative pb-20">
-      <Navbar />
       <PageTransition>
         <main className="w-[95%] md:w-[90%] max-w-4xl mx-auto mt-24 md:mt-28 relative z-10">
 

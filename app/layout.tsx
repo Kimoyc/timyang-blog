@@ -14,6 +14,7 @@ import BigFishPet from '../components/BigFishPet';
 import petSelection from '../data/petSelection.json';
 import DanmakuBackground from '../components/DanmakuBackground';
 
+import Navbar from '../components/Navbar';
 import MobileBackButton from '../components/MobileBackButton';
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
@@ -27,6 +28,7 @@ const notoSerif = Noto_Serif_SC({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(siteConfig.url),
   title: siteConfig.title,
   description: siteConfig.bio,
   appleWebApp: { capable: true, title: siteConfig.title },
@@ -44,7 +46,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           suppressHydrationWarning
           dangerouslySetInnerHTML={{
             __html: `
-              #app-mount-root { opacity: 0; visibility: hidden; pointer-events: none; }
+              html.splash-pending #app-mount-root { opacity: 0; visibility: hidden; pointer-events: none; }
               html.splash-seen #app-mount-root { opacity: 1 !important; visibility: visible !important; pointer-events: auto !important; }
             `
           }}
@@ -54,8 +56,11 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           dangerouslySetInnerHTML={{
             __html: `
               try {
-                if (sessionStorage.getItem('hasSeenSplash') === 'true') {
+                if (matchMedia('(prefers-reduced-motion: reduce)').matches || sessionStorage.getItem('hasSeenSplash') === 'true') {
                   document.documentElement.classList.add('splash-seen');
+                } else {
+                  document.documentElement.classList.add('splash-pending');
+                  setTimeout(() => document.documentElement.classList.remove('splash-pending'), 4000);
                 }
               } catch (e) {}
             `
@@ -63,7 +68,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         />
       </head>
 
-      <body className="w-screen overflow-x-hidden min-h-full flex flex-col relative transition-colors duration-1000 bg-slate-50 dark:bg-slate-950 font-serif">
+      <body className="w-full overflow-x-hidden min-h-full flex flex-col relative transition-colors duration-1000 bg-slate-50 dark:bg-slate-950 font-serif">
         <ThemeProvider>
 
           <SplashScreen />
@@ -99,7 +104,11 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
               </div>
 
               <div className="relative z-10 flex-1 flex flex-col">
-                {children}
+                <a href="#main-content" className="fixed left-4 top-4 z-[80] -translate-y-24 rounded-lg bg-indigo-700 px-4 py-2 text-white focus:translate-y-0">跳到主要内容</a>
+                <Navbar />
+                <div id="main-content" tabIndex={-1} className="flex flex-1 flex-col outline-none">
+                  {children}
+                </div>
               </div>
 
               <div className="hidden md:block">

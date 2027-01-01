@@ -88,12 +88,15 @@ export async function GET(request: Request) {
     const db = await getDatabase();
     if (!db) return unavailable();
     const params = new URL(request.url).searchParams;
+    const preview = params.get('preview') === '1';
     const targetType = params.get('targetType')?.trim() ?? '';
     const targetId = params.get('targetId')?.trim() ?? '';
-    await withCommentsTable(db, () => db.prepare(
-      'DELETE FROM comments WHERE trim(body) = ? RETURNING id',
-    ).bind(removedCommentBody).first());
-    if (!targetType || !targetId) await runEngagementCleanup(db);
+    if (!preview) {
+      await withCommentsTable(db, () => db.prepare(
+        'DELETE FROM comments WHERE trim(body) = ? RETURNING id',
+      ).bind(removedCommentBody).first());
+      if (!targetType || !targetId) await runEngagementCleanup(db);
+    }
     const { results } = await withCommentsTable(db, () => {
       if (targetType && targetId) {
         return db.prepare(
@@ -101,8 +104,8 @@ export async function GET(request: Request) {
         ).bind(targetType, targetId, removedCommentBody).all<Comment>();
       }
       return db.prepare(
-        `SELECT ${selectedColumns} FROM comments WHERE trim(body) <> ? ORDER BY id DESC LIMIT 100`,
-      ).bind(removedCommentBody).all<Comment>();
+        `SELECT ${selectedColumns} FROM comments WHERE trim(body) <> ? ORDER BY id DESC LIMIT ?`,
+      ).bind(removedCommentBody, preview ? 3 : 100).all<Comment>();
     });
     return Response.json({ comments: results }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {

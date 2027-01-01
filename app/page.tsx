@@ -7,7 +7,6 @@ import { articleDateToTimestamp, formatArticleDate } from '../lib/articleDate';
 import { getWallPhotos } from '../lib/photosStore';
 import { buildActivities, getSiteMoments } from '../lib/siteData';
 
-import Navbar from '../components/Navbar';
 import DailyBriefing from '../components/DailyBriefing';
 import PageTransition from '../components/PageTransition';
 import SearchBar from '../components/SearchBar';
@@ -22,6 +21,8 @@ import LatestPostsList from '../components/LatestPostsList';
 import ActivityFeed from '../components/ActivityFeed';
 import LatestMoments from '../components/LatestMoments';
 import DanmakuBackground from '../components/DanmakuBackground';
+
+export const metadata = { alternates: { canonical: "/" } };
 
 function formatUpdateTime(dateString: string) {
   if (!dateString || dateString === '1970-01-01') return '刚刚更新';
@@ -91,16 +92,16 @@ export default async function Home() {
   const momentCount = allMoments.length + wallPhotos.length;
   const attachedMomentPhotos = allMoments.reduce((total, moment) => total + (Array.isArray(moment.images) ? moment.images.length : 0), 0);
   const realPhotoCount = wallPhotos.length + attachedMomentPhotos;
+  const counts = { post: 0, moment: 0 };
   const latestActivities = buildActivities(
     allPosts.map((post) => ({ slug: post.slug, title: post.title, date: post.date, description: post.description })),
     allMoments,
     wallPhotos,
-  ).slice(0, 3);
+  ).filter(item => ++counts[item.type === "post" ? "post" : "moment"] <= 3);
 
   return (
     <ToastProvider>
       <div className="min-h-screen relative pb-10">
-        <Navbar />
         <PageTransition>
           {/* 🌟 调整整体容器的内边距，适应手机端更小的屏幕 */}
           <div className="w-full max-w-6xl mx-auto mt-24 sm:mt-28 px-4 sm:px-6 lg:px-10 relative z-10">
@@ -123,12 +124,12 @@ export default async function Home() {
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 w-full">
 
                 {/* 动态 */}
-                <div className="col-span-1 lg:col-span-4 flex flex-col min-h-[300px]">
+                <div className="col-span-1 lg:col-span-8 min-w-0 flex flex-col min-h-[300px]">
                   <ActivityFeed activities={latestActivities} compact />
                 </div>
 
                 {/* 说说与照片 */}
-                <div className="col-span-1 lg:col-span-8 flex flex-col min-h-[300px]">
+                <div className="col-span-1 lg:col-span-4 min-w-0 flex flex-col min-h-[300px]">
                   <LatestMoments moments={allMoments} photos={wallPhotos} />
                 </div>
 

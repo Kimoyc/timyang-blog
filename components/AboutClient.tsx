@@ -1,11 +1,10 @@
 "use client";
 
-import { useState, useMemo, useRef, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { BookOpen, Sparkles, Activity } from 'lucide-react';
+import { useMemo, useRef, useLayoutEffect } from 'react';
+import { Activity } from 'lucide-react';
 import { siteConfig } from '../siteConfig';
 import Link from 'next/link';
-import { useRouter, useSearchParams, usePathname } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 
 type ActivityRecord = {
   id: string;
@@ -24,40 +23,31 @@ export default function AboutClient({
   coverImage: string,
   activities: ActivityRecord[]
 }) {
-  const router = useRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const activeTab = searchParams.get('tab') || 'intro';
-
-  const handleTabChange = (tab: string) => {
-    router.push(`${pathname}?tab=${tab}`, { scroll: false });
-  };
-
+  const activeTab = useSearchParams().get('tab') === 'activity' ? 'activity' : 'intro';
   const heatmapScrollRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (activeTab === 'activity') {
-      const checkAndScroll = setInterval(() => {
-        const el = heatmapScrollRef.current;
-        if (el) {
-          el.scrollLeft = el.scrollWidth;
-          clearInterval(checkAndScroll);
+  function handleTabChange(tab: string) {
+    if (tab === activeTab) return;
+    const url = new URL(window.location.href);
+    url.searchParams.set('tab', tab);
+    window.history.pushState(null, '', url);
+  }
 
-          setTimeout(() => {
-            if (heatmapScrollRef.current) {
-              heatmapScrollRef.current.scrollLeft = heatmapScrollRef.current.scrollWidth;
-            }
-          }, 300);
-        }
-      }, 50);
-
-      const timeout = setTimeout(() => clearInterval(checkAndScroll), 2000);
-
-      return () => {
-        clearInterval(checkAndScroll);
-        clearTimeout(timeout);
-      };
-    }
+  // Keep the wrapper mounted so rapid switches transition from the current height.
+  useLayoutEffect(() => {
+    const panel = panelRef.current;
+    const content = panel?.firstElementChild;
+    if (!panel || !content) return;
+    const measure = () => {
+      panel.style.height = content.getBoundingClientRect().height + 'px';
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(content);
+    const heatmap = heatmapScrollRef.current;
+    if (heatmap) heatmap.scrollLeft = heatmap.scrollWidth;
+    return () => observer.disconnect();
   }, [activeTab]);
 
   const formatDateTime = (dateStr: string) => {
@@ -79,7 +69,7 @@ export default function AboutClient({
     startDate.setDate(endDate.getDate() - 364);
     startDate.setDate(startDate.getDate() - startDate.getDay());
 
-    let curr = new Date(startDate);
+    const curr = new Date(startDate);
     const weeksArr = [];
     let currentWeek = [];
 
@@ -98,7 +88,7 @@ export default function AboutClient({
       const d = new Date(a.date);
       if (!isNaN(d.getTime())) {
         const dateKey = getLocalDateKey(d);
-        map[dateKey] = (map[dateKey] || 0) + 1;
+        if (d >= startDate && d <= today) map[dateKey] = (map[dateKey] || 0) + 1;
       }
     });
 
@@ -125,32 +115,34 @@ export default function AboutClient({
     <div className="bg-white/60 dark:bg-slate-800/50 backdrop-blur-xl rounded-[40px] shadow-2xl border border-white/40 dark:border-white/10 overflow-hidden transition-colors duration-700 relative">
 
       <div className="w-full h-40 sm:h-48 md:h-64 relative bg-slate-200 dark:bg-slate-700 overflow-hidden group">
-        <img src={coverImage} alt="About Hero" className="w-full h-full object-cover opacity-90 transition-transform duration-1000 group-hover:scale-105" style={{ objectPosition: '65% 35%' }} />
+        <img src={coverImage} alt="" className="w-full h-full object-cover opacity-90 transition-transform duration-1000 group-hover:scale-105" style={{ objectPosition: '65% 35%' }} />
         <div className="absolute inset-0 bg-gradient-to-t from-slate-900/60 to-transparent"></div>
       </div>
 
       <div className="px-5 sm:px-8 md:px-16 pb-10 md:pb-16 relative">
-        <div className="w-24 h-24 md:w-32 md:h-32 rounded-full border-4 border-white dark:border-slate-800 shadow-2xl overflow-hidden -mt-12 md:-mt-16 relative z-20 bg-white">
-          <img src={siteConfig.avatarUrl} alt="avatar" className="w-full h-full object-cover" />
+        <div className="mx-auto md:mx-0 w-24 h-24 md:w-32 md:h-32 rounded-full border-4 border-white dark:border-slate-800 shadow-2xl overflow-hidden -mt-12 md:-mt-16 relative z-20 bg-white">
+          <img src={siteConfig.avatarUrl} alt={siteConfig.authorName} className="w-full h-full object-cover" />
         </div>
 
         {/* 🌟 核心修复区：手机端排版优雅适配 */}
-        <div className="mt-4 md:mt-6 mb-6 md:mb-8 relative flex flex-col md:flex-row md:items-end justify-between gap-5 md:gap-4">
+        <div className="mt-4 md:mt-6 mb-6 md:mb-8 relative flex flex-col md:flex-row md:items-center justify-between gap-5 md:gap-4">
           <div className="text-center md:text-left">
             <h1 className="text-3xl md:text-5xl font-black text-slate-900 dark:text-white tracking-tight mb-1 md:mb-3 transition-colors duration-700">关于我</h1>
-            <p className="text-sm md:text-lg text-indigo-600 dark:text-indigo-400 font-bold tracking-widest uppercase transition-colors duration-700">Hello World, I'm {siteConfig.authorName}</p>
+            <p className="text-sm md:text-lg text-indigo-600 dark:text-indigo-400 font-bold tracking-widest uppercase transition-colors duration-700">Hello World, I&apos;m {siteConfig.authorName}</p>
           </div>
 
-          <div className="flex items-center w-full md:w-auto gap-1 bg-white/50 dark:bg-slate-900/50 p-1 md:p-1.5 rounded-xl md:rounded-2xl shadow-inner border border-white/40 dark:border-white/5">
+          <div role="group" aria-label="关于我栏目" className="flex items-center w-full md:w-auto gap-1 bg-white/50 dark:bg-slate-900/50 p-1 md:p-1.5 rounded-xl md:rounded-2xl shadow-inner border border-white/40 dark:border-white/5">
             <button
+              aria-pressed={activeTab === 'intro'} aria-controls="about-panel"
               onClick={() => handleTabChange('intro')}
-              className={`flex-1 md:flex-none px-4 md:px-6 py-2 md:py-2 rounded-lg md:rounded-xl text-xs md:text-sm font-black transition-all duration-300 ${activeTab === 'intro' ? 'bg-indigo-500 text-white shadow-md' : 'text-slate-500 hover:text-indigo-500'}`}
+              className={`flex-1 md:flex-none px-4 md:px-6 py-2 md:py-2 rounded-lg md:rounded-xl text-xs md:text-sm font-black transition-all duration-300 ${activeTab === 'intro' ? 'bg-indigo-700 text-white shadow-md' : 'text-slate-700 dark:text-slate-100 hover:text-indigo-700'}`}
             >
               自我介绍
             </button>
             <button
+              aria-pressed={activeTab === 'activity'} aria-controls="about-panel"
               onClick={() => handleTabChange('activity')}
-              className={`flex-1 md:flex-none px-4 md:px-6 py-2 md:py-2 rounded-lg md:rounded-xl text-xs md:text-sm font-black transition-all duration-300 ${activeTab === 'activity' ? 'bg-indigo-500 text-white shadow-md' : 'text-slate-500 hover:text-indigo-500'}`}
+              className={`flex-1 md:flex-none px-4 md:px-6 py-2 md:py-2 rounded-lg md:rounded-xl text-xs md:text-sm font-black transition-all duration-300 ${activeTab === 'activity' ? 'bg-indigo-700 text-white shadow-md' : 'text-slate-700 dark:text-slate-100 hover:text-indigo-700'}`}
             >
               研究动态
             </button>
@@ -159,9 +151,9 @@ export default function AboutClient({
 
         <div className="w-full h-px bg-slate-300/50 dark:bg-slate-700 mb-6 md:mb-8"></div>
 
-        <AnimatePresence mode="wait">
+        <div id="about-panel" ref={panelRef} className="overflow-clip transition-[height] duration-300 ease-in-out motion-reduce:transition-none">
           {activeTab === 'intro' && (
-            <motion.div key="intro" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.3 }}>
+            <div className="flow-root">
               <div className="relative">
                 <style>{`
                   .prose h1 { font-size: 1.8rem !important; font-weight: 900 !important; margin-bottom: 1.2rem !important; margin-top: 2rem !important; line-height: 1.3 !important; color: inherit !important; }
@@ -212,17 +204,17 @@ export default function AboutClient({
                 `}</style>
                 <div className="prose prose-slate dark:prose-invert prose-base md:prose-lg max-w-none text-slate-800 dark:text-slate-200 font-serif transition-colors duration-700 leading-relaxed scroll-smooth" dangerouslySetInnerHTML={{ __html: contentHtml }} />
               </div>
-            </motion.div>
+            </div>
           )}
 
           {activeTab === 'activity' && (
-            <motion.div key="activity" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.3 }}>
+            <div className="flow-root">
 
               <div className="mb-12 p-5 md:p-8 bg-slate-50/50 dark:bg-slate-900/30 rounded-3xl border border-slate-200/50 dark:border-white/5 shadow-inner">
-                <h3 className="text-lg font-black text-slate-800 dark:text-white mb-6 flex items-center gap-2">
+                <h2 className="text-lg font-black text-slate-800 dark:text-white mb-6 flex items-center gap-2">
                   <Activity size={20} className="text-green-500" />
-                  {activities.length} contributions in the last year
-                </h3>
+                  近一年共更新 {Object.values(activityMap).reduce((total, count) => total + count, 0)} 次
+                </h2>
 
                 <div className="flex gap-2">
 
@@ -239,7 +231,7 @@ export default function AboutClient({
                     </div>
                   </div>
 
-                  <div ref={heatmapScrollRef} className="flex-1 overflow-x-auto pb-4 custom-scrollbar scroll-smooth relative">
+                  <div ref={heatmapScrollRef} role="region" aria-label="近一年更新热力图" tabIndex={0} className="flex-1 overflow-x-auto pb-4 custom-scrollbar relative">
                     <div className="min-w-[700px]">
 
                       <div className="flex gap-[4px] text-[10px] text-slate-400 mb-1 h-4">
@@ -305,7 +297,7 @@ export default function AboutClient({
                         className="flex flex-col md:flex-row md:items-center gap-3 bg-white/60 dark:bg-slate-800/60 backdrop-blur-md p-4 rounded-2xl border border-white/50 dark:border-white/5 shadow-sm hover:shadow-lg transition-all group-hover:-translate-y-1 cursor-pointer block relative overflow-hidden"
                       >
                         <div className="flex items-center gap-3 w-full md:w-auto">
-                          <img src={siteConfig.avatarUrl} alt="author" className="w-8 h-8 md:w-10 md:h-10 rounded-full border-2 border-white dark:border-slate-700 shadow-sm shrink-0" />
+                          <img src={siteConfig.avatarUrl} alt="" className="w-8 h-8 md:w-10 md:h-10 rounded-full border-2 border-white dark:border-slate-700 shadow-sm shrink-0" />
 
                           <div className="flex flex-col flex-1 min-w-0">
                             <div className="flex items-center gap-2">
@@ -349,9 +341,9 @@ export default function AboutClient({
                 )}
               </div>
 
-            </motion.div>
+            </div>
           )}
-        </AnimatePresence>
+        </div>
 
       </div>
     </div>

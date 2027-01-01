@@ -1,7 +1,6 @@
 import fs from "../../workers-content-fs";
 import path from 'path';
 import matter from 'gray-matter';
-import Navbar from '../../components/Navbar';
 import PageTransition from '../../components/PageTransition';
 import { siteConfig } from '../../siteConfig';
 import TimelineClient from '../../components/TimelineClient';
@@ -12,6 +11,8 @@ import { articleDateToTimestamp } from '../../lib/articleDate';
 import { ToastProvider } from '../../components/ToastProvider';
 
 export const metadata = {
+  alternates: { canonical: "/articles" },
+  description: "按时间和标签浏览 Kimoyc 的学习笔记与个人文章。",
   title: "文章 | " + siteConfig.title,
 };
 
@@ -82,7 +83,6 @@ export default async function ArticlesPage() {
     // 🌟 2. 在最外层用 ToastProvider 包裹整个页面
     <ToastProvider>
       <div className="min-h-screen relative pb-32">
-        <Navbar />
         <PageTransition>
           <TimelineClient posts={posts} tags={tagsArray} />
         </PageTransition>

@@ -1,4 +1,3 @@
-import Navbar from '../../components/Navbar';
 import PageTransition from '../../components/PageTransition';
 import MomentList from './MomentList';
 import { siteConfig } from '../../siteConfig';
@@ -7,6 +6,7 @@ import { getSiteMoments } from '../../lib/siteData';
 import { getWallPhotos } from '../../lib/photosStore';
 
 export const metadata = {
+  alternates: { canonical: "/moments" },
   title: "说说 | " + siteConfig.title,
   description: "用文字和照片记录生活",
 };
@@ -17,7 +17,6 @@ export default async function MomentsPage() {
 
   return (
     <div className="min-h-screen relative pb-10 flex flex-col">
-      <Navbar />
       <PageTransition className="flex-1 flex flex-col">
         <MomentList
           moments={allMoments}

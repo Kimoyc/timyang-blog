@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import contentFiles from "../../../workers-content.json";
 const workerContent: Record<string, Record<string, string>> = contentFiles;
 import matter from 'gray-matter';
@@ -13,7 +14,6 @@ import ArticleEditor from '../../articles/ArticleEditor';
 // 引入高亮主题
 import 'highlight.js/styles/atom-one-dark.css';
 
-import Navbar from '../../../components/Navbar';
 import PageTransition from '../../../components/PageTransition';
 import { siteConfig } from '../../../siteConfig';
 import ClientSocials from '../../../components/ClientSocials';
@@ -59,7 +59,7 @@ function extractToc(content: string) {
   return toc;
 }
 
-async function getPostData(slug: string) {
+const getPostData = cache(async (slug: string) => {
   const fileContents = workerContent.posts[slug + ".md"];
   const isFile = typeof fileContents === 'string';
   let { data, content } = matter(isFile ? fileContents : '');
@@ -145,6 +145,19 @@ async function getPostData(slug: string) {
     tags: metadata?.tags ?? (Array.isArray(data.tags) ? data.tags : []),
     cover: metadata?.cover || data.cover || siteConfig.defaultPostCover
   };
+});
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+  await connection();
+  const post = await getPostData((await params).slug);
+  const title = (post.title || post.slug) + " | " + siteConfig.title;
+  const description = post.description || siteConfig.bio;
+  const url = '/posts/' + encodeURIComponent(post.slug);
+  return {
+    title, description,
+    alternates: { canonical: url },
+    openGraph: { type: 'article', title, description, url, images: [post.cover] },
+  };
 }
 
 export default async function Post({ params }: { params: Promise<{ slug: string }> }) {
@@ -154,7 +167,6 @@ export default async function Post({ params }: { params: Promise<{ slug: string 
 
   return (
     <div className="min-h-screen relative pb-20">
-      <Navbar />
       <PageTransition>
         <main className="w-[95%] md:w-[90%] max-w-6xl mx-auto mt-24 md:mt-28 flex flex-col lg:flex-row gap-6 md:gap-8 relative z-10">
 

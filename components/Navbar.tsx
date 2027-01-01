@@ -9,17 +9,18 @@ import { siteConfig } from '../siteConfig';
 
 export default function Navbar() {
   const [showNav, setShowNav] = useState(true);
-  const [lastScrollY, setLastScrollY] = useState(0);
+  const lastScrollY = useRef(0);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const pathname = usePathname();
 
   // --- 🌟 物理引擎：菜单转动逻辑 ---
+  const menuTrigger = useRef<HTMLButtonElement>(null);
   const wheelRef = useRef<HTMLDivElement>(null);
   const rawRotation = useMotionValue(0);
   const smoothRotation = useSpring(rawRotation, { stiffness: 200, damping: 25 });
   const inverseRotation = useTransform(smoothRotation, (r) => -r);
 
-  const handlePan = (event: any, info: PanInfo) => {
+  const handlePan = (event: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
     if (!wheelRef.current) return;
     const rect = wheelRef.current.getBoundingClientRect();
     const centerX = rect.left + rect.width / 2;
@@ -44,16 +45,16 @@ export default function Navbar() {
   useEffect(() => {
     const handleScroll = () => {
       const currentScrollY = window.scrollY;
-      if (currentScrollY > lastScrollY && currentScrollY > 80) {
+      if (currentScrollY > lastScrollY.current && currentScrollY > 80) {
         setShowNav(false);
       } else {
         setShowNav(true);
       }
-      setLastScrollY(currentScrollY);
+      lastScrollY.current = currentScrollY;
     };
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
-  }, [lastScrollY]);
+  }, []);
 
   const navLinks = [
     { name: '首页', href: '/' },
@@ -65,34 +66,45 @@ export default function Navbar() {
     { name: '关于', href: '/about' },
   ];
 
+  const route = pathname.startsWith('/posts/') ? '/articles' : pathname.replace(/\/$/, '') || '/';
+  const activeIndex = navLinks.findIndex(link => link.href === route);
+
   return (
     <>
       {/* PC端导航栏 */}
-      <header className={`hidden md:block w-full fixed top-0 left-0 right-0 z-50 transition-all duration-500 border-b ${showNav ? 'translate-y-0' : '-translate-y-full'} bg-white/40 dark:bg-slate-900/50 backdrop-blur-xl border-white/20 dark:border-white/5 shadow-sm`}>
+      <header className={`hidden md:block has-[:focus-visible]:translate-y-0 w-full fixed top-0 left-0 right-0 z-50 transition-all duration-500 border-b ${showNav ? 'translate-y-0' : '-translate-y-full'} bg-white/40 dark:bg-slate-900/50 backdrop-blur-xl border-white/20 dark:border-white/5 shadow-sm`}>
         <div className="w-[90%] max-w-6xl mx-auto h-16 flex items-center justify-between px-4 sm:px-[30px] box-border">
           <Link href="/" className="text-xl font-black text-slate-800 dark:text-white tracking-tighter hover:text-indigo-600 dark:hover:text-indigo-400 transition-all duration-300">
             {siteConfig.navTitle || siteConfig.authorName}
             <span className="text-indigo-500 mx-1">{siteConfig.navSuffix || 'の'}</span>
             {siteConfig.navAfter || '小站'}
           </Link>
-          <nav className="flex gap-8 text-sm font-bold">
+          <nav aria-label="主导航" className="relative grid grid-cols-7 w-[26.25rem] text-center text-sm font-bold">
             {/* PC端依然使用全量的 navLinks */}
             {navLinks.map((link) => {
-              const isActive = pathname === link.href || pathname === `${link.href}/`;
+              const isActive = route === link.href;
               return (
-                <Link key={link.href} href={link.href} className={`relative py-1 transition-colors ${isActive ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-700 dark:text-slate-200 hover:text-indigo-600'}`}>
+                <Link key={link.href} href={link.href} aria-current={isActive ? "page" : undefined} className={`relative py-2 transition-colors ${isActive ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-700 dark:text-slate-200 hover:text-indigo-600'}`}>
                   {link.name}
-                  {isActive && <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 bg-indigo-500 rounded-full animate-pulse"></span>}
                 </Link>
               );
             })}
+            {activeIndex >= 0 && (
+              <span aria-hidden="true" className="absolute left-0 bottom-0 flex w-1/7 justify-center transition-transform duration-300 ease-out motion-reduce:transition-none"
+                style={{ transform: `translateX(${activeIndex * 100}%)` }}>
+                <span className="size-1 rounded-full bg-indigo-600 dark:bg-indigo-300" />
+              </span>
+            )}
           </nav>
         </div>
       </header>
 
-      <div className="md:hidden">
+      <div className="md:hidden" onKeyDown={event => {
+        if (event.key === "Escape") setIsMobileMenuOpen(false);
+      }}>
         <button
           type="button"
+          ref={menuTrigger}
           aria-label="打开导航菜单"
           aria-expanded={isMobileMenuOpen}
           onClick={() => setIsMobileMenuOpen(true)}
@@ -103,7 +115,7 @@ export default function Navbar() {
         </button>
 
         {/* 2. 居中展开的巨型全圆转轴 */}
-        <AnimatePresence>
+        <AnimatePresence onExitComplete={() => menuTrigger.current?.focus({ preventScroll: true })}>
           {isMobileMenuOpen && (
             <>
               <motion.div
@@ -123,18 +135,31 @@ export default function Navbar() {
               >
                 <motion.div
                   ref={wheelRef}
+                  role="dialog"
+                  aria-label="主导航"
+                  aria-modal="true"
+                  onKeyDown={event => {
+                    if (event.key !== 'Tab') return;
+                    const controls = event.currentTarget.querySelectorAll<HTMLElement>('button, a');
+                    const first = controls[0];
+                    const last = controls[controls.length - 1];
+                    if (event.target === (event.shiftKey ? first : last)) {
+                      event.preventDefault();
+                      (event.shiftKey ? last : first).focus();
+                    }
+                  }}
                   style={{ rotate: smoothRotation }}
                   onPan={handlePan}
                   className="w-full h-full rounded-full border border-white/30 dark:border-slate-500/50 bg-white/40 dark:bg-slate-800/50 backdrop-blur-3xl shadow-[0_0_50px_rgba(0,0,0,0.3)] pointer-events-auto relative cursor-grab active:cursor-grabbing"
                 >
                   <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-20 h-20 rounded-full bg-slate-100 dark:bg-slate-700 border-4 border-slate-300 dark:border-slate-500 flex items-center justify-center shadow-inner z-10">
-                    <button onClick={() => setIsMobileMenuOpen(false)} className="w-12 h-12 rounded-full bg-indigo-500 flex items-center justify-center text-white font-black shadow-lg hover:bg-red-500 hover:rotate-90 transition-all duration-300 active:scale-95">
+                    <button autoFocus aria-label="关闭导航菜单" onClick={() => setIsMobileMenuOpen(false)} className="w-12 h-12 rounded-full bg-indigo-500 flex items-center justify-center text-white font-black shadow-lg hover:bg-red-500 hover:rotate-90 transition-all duration-300 active:scale-95">
                       ✕
                     </button>
                   </div>
 
                   {navLinks.map((link, index) => {
-                    const isActive = pathname === link.href || pathname === `${link.href}/`;
+                    const isActive = route === link.href;
                     // 🌟 角度计算也会基于过滤后的长度，保证图标自动均匀排布！
                     const angle = index * (360 / navLinks.length);
 
@@ -149,6 +174,7 @@ export default function Navbar() {
                         <motion.div style={{ rotate: inverseRotation }} className="w-full h-full">
                           <Link
                             href={link.href}
+                            aria-current={isActive ? "page" : undefined}
                             onClick={() => setIsMobileMenuOpen(false)}
                             className={`flex items-center justify-center w-full h-full rounded-full transition-all duration-300 ${
                               isActive 
