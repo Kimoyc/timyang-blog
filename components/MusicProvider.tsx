@@ -84,29 +84,61 @@ export function MusicProvider({ children }: { children: ReactNode }) {
   const [playMode, setPlayMode] = useState<PlayMode>('loop');
 
   const audioRef = useRef<HTMLAudioElement>(null);
+  const failedIdsRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     let isMounted = true;
     const fetchMusicData = async () => {
       try {
-        const res = await fetch(`/api/music?ids=${siteConfig.cloudMusicIds.join(',')}`);
-        const rawResults = await res.json();
+        const neteasePlaylistId = siteConfig.neteasePlaylist?.id;
+        const requests: Promise<any>[] = [];
 
+        if (neteasePlaylistId) {
+          requests.push(
+            fetch(`/api/music?playlistId=${encodeURIComponent(neteasePlaylistId)}&limit=20`)
+              .then((res) => (res.ok ? res.json() : []))
+              .catch(() => [])
+          );
+        }
+
+        if (siteConfig.cloudMusicIds?.length > 0) {
+          requests.push(
+            fetch(`/api/music?ids=${siteConfig.cloudMusicIds.join(',')}`)
+              .then((res) => (res.ok ? res.json() : []))
+              .catch(() => [])
+          );
+        }
+
+        const responses = await Promise.all(requests);
+        const rawResults = responses.flatMap((data) => (Array.isArray(data) ? data : []));
+
+        const seenIds = new Set<string>();
         const mergedPlaylist = rawResults
-          .filter((song: any) => song && song.url && !song.error)
+          .filter((song: any) => {
+            if (!song || !song.url || song.error) return false;
+            const id = String(song.id || song.url);
+            if (seenIds.has(id)) return false;
+            seenIds.add(id);
+            return true;
+          })
           .map((song: any) => ({
-            id: song.id || Math.random().toString(),
+            id: String(song.id || Math.random()),
             title: song.name || '未知歌曲',
             artist: song.artist || song.author || '未知歌手',
             cover: song.cover || song.pic || '/images/cover-default.jpg',
             src: song.url,
-            lrcUrl: null,
+            lrcUrl: song.lrcUrl || null,
             lyrics: song.lrc ? parseLrc(song.lrc) : []
           }));
 
         if (isMounted) {
-          if (mergedPlaylist.length > 0) setPlaylist([...localPlaylist, ...mergedPlaylist]);
-          else if (localPlaylist.length === 0) setCurrentLyric("云端链路受阻");
+          if (mergedPlaylist.length > 0) {
+            failedIdsRef.current.clear();
+            setPlaylist(mergedPlaylist);
+            setCurrentIndex(0);
+          } else if (localPlaylist.length === 0) {
+            setCurrentLyric("云端链路受阻");
+          }
           setIsLoading(false);
         }
       } catch (error) {
@@ -117,8 +149,11 @@ export function MusicProvider({ children }: { children: ReactNode }) {
       }
     };
 
-    if (siteConfig.cloudMusicIds?.length > 0) fetchMusicData();
-    else setIsLoading(false);
+    if (siteConfig.neteasePlaylist?.id || siteConfig.cloudMusicIds?.length > 0) {
+      fetchMusicData();
+    } else {
+      setIsLoading(false);
+    }
 
     return () => { isMounted = false; };
   }, []);
@@ -127,6 +162,7 @@ export function MusicProvider({ children }: { children: ReactNode }) {
     if (playlist.length === 0) return;
     let isMounted = true;
     const currentSong = playlist[currentIndex];
+    if (!currentSong) return;
     setLyrics([]);
     setCurrentLyric("♪ 正在缓冲 ♪");
     if (currentSong.lyrics && currentSong.lyrics.length > 0) {
@@ -135,17 +171,21 @@ export function MusicProvider({ children }: { children: ReactNode }) {
         setCurrentLyric(currentSong.lyrics[0]?.text || "\u266a \u7eaf\u4eab\u97f3\u4e50 \u266a");
       }
     } else if (currentSong.lrcUrl) {
+      const targetId = currentSong.id;
       fetch(currentSong.lrcUrl)
-        .then(res => res.text())
+        .then(res => (res.ok ? res.text() : ''))
         .then(text => {
           if (isMounted) {
              const parsed = parseLrc(text);
              setLyrics(parsed);
-             setPlaylist(prev => {
-                const newPlaylist = [...prev];
-                newPlaylist[currentIndex].lyrics = parsed;
-                return newPlaylist;
-             });
+             setCurrentLyric(parsed[0]?.text || "\u266a \u7eaf\u4eab\u97f3\u4e50 \u266a");
+             if (parsed.length > 0) {
+               setPlaylist(prev =>
+                 prev.map((song) =>
+                   song.id === targetId ? { ...song, lyrics: parsed } : song
+                 )
+               );
+             }
           }
         })
         .catch(() => { if (isMounted) setCurrentLyric("\u266a \u7eaf\u4eab\u97f3\u4e50 \u266a"); });
@@ -226,6 +266,35 @@ export function MusicProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  // 🌟 8. 处理音频加载失败（VIP/版权受限/外链失效时自动跳过，避免死循环）
+  const handleAudioError = () => {
+    if (!currentSong) return;
+    const currentId = String(currentSong.id);
+    failedIdsRef.current.add(currentId);
+
+    if (playlist.length > 1 && failedIdsRef.current.size < playlist.length) {
+      const nextIndex = playlist.findIndex(
+        (song, idx) => idx !== currentIndex && !failedIdsRef.current.has(String(song.id))
+      );
+      if (nextIndex !== -1) {
+        setCurrentLyric("当前曲目暂不可播放，已自动切换");
+        setCurrentIndex(nextIndex);
+        return;
+      }
+    }
+
+    // 所有网易云曲目都失败时回退到本地曲目
+    if (localPlaylist.length > 0 && playlist[0]?.src !== localPlaylist[0].src) {
+      failedIdsRef.current.clear();
+      setPlaylist(localPlaylist);
+      setCurrentIndex(0);
+      setCurrentLyric("云端音频暂不可用，已切换本地曲目");
+    } else {
+      setIsPlaying(false);
+      setCurrentLyric("当前音频无法播放");
+    }
+  };
+
   const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newProgress = Math.max(0, Math.min(100, Number(e.target.value)));
     if (!Number.isFinite(newProgress)) return;
@@ -278,6 +347,7 @@ export function MusicProvider({ children }: { children: ReactNode }) {
           src={currentSong.src}
           onTimeUpdate={handleTimeUpdate}
           onEnded={handleEnded} // 使用我们重写的结束处理
+          onError={handleAudioError}
           onLoadedMetadata={handleTimeUpdate}
         />
       )}
