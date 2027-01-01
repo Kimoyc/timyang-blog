@@ -5,6 +5,7 @@ import "./globals.css";
 import { ThemeProvider } from "../components/ThemeProvider";
 import { MusicProvider } from "../components/MusicProvider";
 import FloatingPlayer from "../components/FloatingPlayer";
+import { themeInitScript } from '../lib/siteTheme';
 import { siteConfig } from "../siteConfig";
 import AmbientEffects from '../components/AmbientEffects';
 import BackgroundSlider from "../components/BackgroundSlider";
@@ -36,30 +37,13 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  colorScheme: 'light dark',
+  colorScheme: 'dark',
   themeColor: '#101826',
 };
 
-const themeInitScript = `
-(function() {
-  try {
-    var saved = localStorage.getItem('blog-theme');
-    var dark = saved !== 'light';
-    var root = document.documentElement;
-    root.classList.toggle('dark', dark);
-    root.dataset.theme = dark ? 'dark' : 'light';
-    root.style.colorScheme = dark ? 'dark' : 'light';
-    var metaTheme = document.querySelector('meta[name="theme-color"]');
-    if (metaTheme) metaTheme.setAttribute('content', dark ? '#101826' : '#f7fafd');
-    var metaScheme = document.querySelector('meta[name="color-scheme"]');
-    if (metaScheme) metaScheme.setAttribute('content', dark ? 'dark' : 'light');
-  } catch (e) {}
-})();
-`;
-
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="zh-CN" className={`${geistSans.variable} ${geistMono.variable} ${notoSerif.variable} h-full antialiased`} suppressHydrationWarning>
+    <html lang="zh-CN" className={`${geistSans.variable} ${geistMono.variable} ${notoSerif.variable} dark h-full antialiased`} data-theme="dark" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
