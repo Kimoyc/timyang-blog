@@ -316,29 +316,32 @@ export default function MomentList({ moments, photos = [], authorName, avatarUrl
           onSubmit={publishMoment}
           className="w-full max-w-lg rounded-2xl border border-white/50 bg-white/75 p-5 text-sm text-slate-800 shadow-lg backdrop-blur-xl dark:border-white/10 dark:bg-slate-800/70 dark:text-slate-100"
         >
-          <label className="block font-semibold">
-            正文
-            <textarea className={publishField} name="content" placeholder="这一刻的想法…" rows={4} maxLength={2000} disabled={sending} />
-          </label>
-          <div className="mt-3 grid max-w-72 grid-cols-3 gap-2">
-            {draftImages.map(({ url }, index) => (
-              <div key={url} className="relative aspect-square">
-                <img src={url} alt={`待发布图片 ${index + 1}`} className="size-full rounded-lg object-cover" />
-                <button type="button" disabled={sending} onClick={() => removeImage(url)} aria-label={`移除第 ${index + 1} 张图片`} className="absolute right-1 top-1 grid size-7 place-items-center rounded-full bg-black/70 text-white">
-                  <X size={15} />
-                </button>
-              </div>
-            ))}
+          <div className="flex items-center justify-between gap-3">
+            <label className="font-semibold" htmlFor="moment-content">正文</label>
             {draftImages.length < maxDraftImages && (
-              <label className="relative grid aspect-square cursor-pointer place-items-center rounded-lg border border-dashed border-slate-400 bg-slate-500/5 text-slate-500 focus-within:ring-2 focus-within:ring-indigo-500">
-                <Plus size={25} aria-hidden="true" />
-                <input type="file" accept="image/*" multiple disabled={sending} aria-label="添加图片（最多 9 张）" className="absolute inset-0 size-full cursor-pointer opacity-0" onChange={(event) => {
+              <label className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-dashed border-indigo-400/60 bg-indigo-500/5 px-3 py-1.5 text-xs font-bold text-indigo-600 transition-colors hover:border-indigo-400 hover:bg-indigo-500/10 focus-within:ring-2 focus-within:ring-indigo-500 dark:border-indigo-400/40 dark:text-indigo-300">
+                <Plus size={14} aria-hidden="true" />
+                {draftImages.length > 0 ? `添加图片 ${draftImages.length}/${maxDraftImages}` : '添加图片'}
+                <input type="file" accept="image/*" multiple disabled={sending} aria-label={`添加图片（最多 ${maxDraftImages} 张）`} className="sr-only" onChange={(event) => {
                   addImages(Array.from(event.currentTarget.files ?? []));
                   event.currentTarget.value = '';
                 }} />
               </label>
             )}
           </div>
+          <textarea id="moment-content" className={publishField} name="content" placeholder="这一刻的想法…" rows={4} maxLength={2000} disabled={sending} />
+          {draftImages.length > 0 && (
+            <div className="mt-3 grid max-w-72 grid-cols-3 gap-2">
+              {draftImages.map(({ url }, index) => (
+                <div key={url} className="relative aspect-square">
+                  <img src={url} alt={`待发布图片 ${index + 1}`} className="size-full rounded-lg object-cover" />
+                  <button type="button" disabled={sending} onClick={() => removeImage(url)} aria-label={`移除第 ${index + 1} 张图片`} className="absolute right-1 top-1 grid size-7 place-items-center rounded-full bg-black/70 text-white">
+                    <X size={15} />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
           <label className="mt-4 block font-semibold">
             编辑密码
             <input className={publishField} name="pin" type="password" inputMode="numeric" autoComplete="off" required pattern="[0-9]{6}" maxLength={6} placeholder="6 位数字" />
