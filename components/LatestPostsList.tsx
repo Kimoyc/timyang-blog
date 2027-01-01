@@ -14,10 +14,10 @@ export default function LatestPostsList({ posts = [] }: { posts?: PostSummary[] 
     <div className="flex min-h-[360px] flex-1 w-full flex-col rounded-3xl border border-white/40 bg-white/40 p-5 shadow-xl backdrop-blur-md transition-colors duration-700 dark:border-white/10 dark:bg-slate-800/50 sm:p-6">
       <div className="mb-5 flex items-center justify-between gap-3">
         <div>
-          <h1 className="flex items-center gap-2 text-xl font-black sm:text-2xl tracking-widest text-slate-900 dark:text-white">
+          <h2 className="flex items-center gap-2 text-xl font-black sm:text-2xl tracking-widest text-slate-900 dark:text-white">
             <span className="h-4 w-1 rounded-full bg-indigo-500"></span>
             文章
-          </h1>
+          </h2>
           <p className="mt-1 text-[10px] font-bold text-slate-400 dark:text-slate-400">{latest.some((post) => post.pinnedAt) ? '置顶文章优先' : '按发布时间由近到远'}</p>
         </div>
         <Link href="/articles" className="shrink-0 text-xs font-bold text-indigo-600 transition-colors hover:text-indigo-500 dark:text-indigo-300">
@@ -46,10 +46,10 @@ export default function LatestPostsList({ posts = [] }: { posts?: PostSummary[] 
                   {index + 1}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <h2 className="line-clamp-2 text-base font-bold leading-snug text-slate-800 transition-colors group-hover:text-indigo-600 dark:text-slate-100 dark:group-hover:text-indigo-300">
+                  <h3 className="line-clamp-2 text-base font-bold leading-snug text-slate-800 transition-colors group-hover:text-indigo-600 dark:text-slate-100 dark:group-hover:text-indigo-300">
                     {post.pinnedAt && <span className="mr-2 rounded bg-indigo-500/10 px-1.5 py-0.5 text-[10px] text-indigo-700 dark:text-indigo-300">置顶</span>}
                     {post.title || '无标题'}
-                  </h2>
+                  </h3>
                   <p className="mt-1 text-[10px] font-bold text-slate-400 dark:text-slate-400">
                     {post.formattedDate || formatArticleDate(post.date || '')}
                   </p>
