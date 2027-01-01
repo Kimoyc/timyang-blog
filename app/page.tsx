@@ -99,7 +99,7 @@ export default async function Home({ searchParams }: HomeProps) {
   const momentCount = allMoments.length + wallPhotos.length;
   const attachedMomentPhotos = allMoments.reduce((total, moment) => total + (Array.isArray(moment.images) ? moment.images.length : 0), 0);
   const realPhotoCount = wallPhotos.length + attachedMomentPhotos;
-  const activityPreviewLimit = 2;
+  const activityPreviewLimit = 3;
   const counts = { post: 0, moment: 0 };
   const latestActivities = buildActivities(
     allPosts.map((post) => ({ slug: post.slug, title: post.title, date: post.date, description: post.description })),
