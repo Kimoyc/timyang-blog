@@ -1,5 +1,5 @@
 import 'katex/dist/katex.min.css';
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Noto_Serif_SC } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "../components/ThemeProvider";
@@ -35,17 +35,42 @@ export const metadata: Metadata = {
   },
 };
 
+export const viewport: Viewport = {
+  colorScheme: 'light dark',
+  themeColor: '#101826',
+};
+
+const themeInitScript = `
+(function() {
+  try {
+    var saved = localStorage.getItem('blog-theme');
+    var dark = saved !== 'light';
+    var root = document.documentElement;
+    root.classList.toggle('dark', dark);
+    root.dataset.theme = dark ? 'dark' : 'light';
+    root.style.colorScheme = dark ? 'dark' : 'light';
+    var metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) metaTheme.setAttribute('content', dark ? '#101826' : '#f7fafd');
+    var metaScheme = document.querySelector('meta[name="color-scheme"]');
+    if (metaScheme) metaScheme.setAttribute('content', dark ? 'dark' : 'light');
+  } catch (e) {}
+})();
+`;
+
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="zh-CN" className={`${geistSans.variable} ${geistMono.variable} ${notoSerif.variable} h-full antialiased`} suppressHydrationWarning>
-      <body className="w-full overflow-x-hidden min-h-full flex flex-col relative transition-colors duration-1000 bg-slate-50 dark:bg-slate-950 font-serif">
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
+      <body className="w-full overflow-x-hidden min-h-full flex flex-col relative transition-colors duration-700 bg-[#f7fafd] dark:bg-[#101826] font-serif">
         <ThemeProvider>
 
           <MusicProvider>
             <div className="flex flex-1 flex-col">
               <div className="fixed inset-0 z-[-1] pointer-events-none overflow-hidden">
                 {!siteConfig.useGradient && <BackgroundSlider />}
-                <div className="absolute inset-0 bg-gradient-to-br from-[#fef5f7]/35 via-white/25 to-[#e2f0f9]/35 dark:from-[#162d42]/55 dark:via-[#101826]/50 dark:to-[#431524]/45"
+                <div className="absolute inset-0 bg-gradient-to-br from-[#fef5f7]/35 via-white/30 to-[#e2f0f9]/35 dark:from-[#0e1a29]/75 dark:via-[#101826]/70 dark:to-[#2b1020]/65 transition-colors duration-700"
                   style={siteConfig.useGradient ? {
                     backgroundImage: `linear-gradient(145deg, ${siteConfig.themeColors.join(', ')})`,
                     backgroundBlendMode: 'soft-light',

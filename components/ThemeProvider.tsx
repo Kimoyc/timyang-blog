@@ -15,13 +15,22 @@ function applyTheme(dark: boolean) {
 
   // 同步 PWA 状态栏/标题栏主题色
   const themeColor = dark ? THEME_COLOR_DARK : THEME_COLOR_LIGHT;
-  let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-  if (!meta) {
-    meta = document.createElement('meta');
-    meta.name = 'theme-color';
-    document.head.appendChild(meta);
+  let metaTheme = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+  if (!metaTheme) {
+    metaTheme = document.createElement('meta');
+    metaTheme.name = 'theme-color';
+    document.head.appendChild(metaTheme);
   }
-  meta.content = themeColor;
+  metaTheme.content = themeColor;
+
+  // 同步 color-scheme meta，防止 Android Chrome / Edge 自动深色模式强行反色
+  let metaScheme = document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]');
+  if (!metaScheme) {
+    metaScheme = document.createElement('meta');
+    metaScheme.name = 'color-scheme';
+    document.head.appendChild(metaScheme);
+  }
+  metaScheme.content = dark ? 'dark' : 'light';
 }
 
 function readSavedTheme(): boolean {
