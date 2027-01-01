@@ -152,13 +152,10 @@ export default async function Home({ searchParams }: HomeProps) {
             </a>
           </section>
 
-          <details className="mb-8 rounded-2xl border border-white/40 bg-white/55 px-4 py-2 dark:border-white/10 dark:bg-slate-900/75">
-            <summary className="cursor-pointer py-2 text-sm font-semibold text-slate-800 dark:text-slate-100">每日选刊与站点数据</summary>
-            <div className="flex flex-col gap-6 py-4">
-              <DailyBriefing />
-              <SiteDashboard />
-            </div>
-          </details>
+          <div className="flex flex-col gap-6 pb-8 pt-4">
+            <DailyBriefing />
+            <SiteDashboard />
+          </div>
         </main>
       </PageTransition>
     </ToastProvider>
