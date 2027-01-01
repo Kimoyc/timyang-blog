@@ -271,16 +271,28 @@ export function MusicProvider({ children }: { children: ReactNode }) {
 
   // 🌟 5. 重写 nextSong，加入对随机模式的处理
   const nextSong = () => {
+    if (playlist.length <= 1) return;
+    setCurrentTime(0);
+    setProgress(0);
     if (playMode === 'random') {
-      setCurrentIndex(Math.floor(Math.random() * playlist.length));
+      setCurrentIndex((prev) => {
+        const next = Math.floor(Math.random() * playlist.length);
+        return next === prev ? (prev + 1) % playlist.length : next;
+      });
     } else {
       setCurrentIndex((prev) => (prev + 1) % playlist.length);
     }
   };
 
   const prevSong = () => {
+    if (playlist.length <= 1) return;
+    setCurrentTime(0);
+    setProgress(0);
     if (playMode === 'random') {
-      setCurrentIndex(Math.floor(Math.random() * playlist.length));
+      setCurrentIndex((prev) => {
+        const next = Math.floor(Math.random() * playlist.length);
+        return next === prev ? (prev - 1 + playlist.length) % playlist.length : next;
+      });
     } else {
       setCurrentIndex((prev) => (prev - 1 + playlist.length) % playlist.length);
     }
@@ -398,6 +410,8 @@ export function MusicProvider({ children }: { children: ReactNode }) {
         <audio
           ref={audioRef}
           src={currentSong.src}
+          onPlay={() => setIsPlaying(true)}
+          onPause={() => setIsPlaying(false)}
           onTimeUpdate={handleTimeUpdate}
           onEnded={handleEnded} // 使用我们重写的结束处理
           onError={handleAudioError}

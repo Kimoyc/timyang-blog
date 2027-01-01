@@ -2,6 +2,24 @@
 
 按 Conventional Commits 类型整理 Kimoyc 博客近期改动。
 
+## v0.4.6 (2027-01-01)
+
+### feat
+
+- 接入网易云歌单 `597533667`（`siteConfig.neteasePlaylist`），`/api/music` 新增 `playlistId`、`offset`、`limit` 分页接口与 `X-Total-Count` 响应头，支持按需懒加载歌词（`lyricId`），突破官方 iframe 仅返回前 6 首的未登录限制。
+- 首页 `CloudPlayer` 与跨页 `FloatingPlayer` 自动加载网易云歌单免费可播曲目，优先过滤 VIP/付费专辑（`fee=1`/`fee=4`）；播放出错时自动跳过，全部不可播时自动回退至 `localMusic`。
+- `/music` 音乐馆恢复自研玻璃拟态播放器，支持旋转封面、同步歌词、搜索、播放模式、音量控制、「加载更多曲目」分页按钮与「在网易云音乐打开」外链按钮。
+
+### fix
+
+- 修复移动端首页音乐模块切歌按钮容易误触穿透到底层跳转链接的问题：扩大按钮热区为 `size-10`，并在整个按钮容器上拦截点击/指针事件。
+- 修复网易云偶发返回空列表时被缓存 5 分钟导致切歌无效的问题（空结果改为 `Cache-Control: no-store`）。
+- 切歌时立即归零进度并同步 `<audio>` 的 `onPlay`/`onPause` 状态，随机模式下避免重复抽到当前曲目。
+
+### style
+
+- 首页音乐卡片标签文案更新为 `music so good，even a devil may cry`，并增加 `max-w-full truncate` 防止窄屏溢出。
+
 ## feat
 
 - 新增说说、文章、照片墙照片统一互动系统：支持点赞与评论，评论按来源显示标签并跳回对应内容。

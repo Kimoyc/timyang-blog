@@ -132,7 +132,7 @@ export async function GET(request: NextRequest) {
       if (trackIds.length === 0) {
         return NextResponse.json([], {
           headers: {
-            'Cache-Control': 'public, max-age=300',
+            'Cache-Control': 'no-store',
             'X-Total-Count': String(allTrackItems.length),
           },
         })

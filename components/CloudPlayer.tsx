@@ -135,17 +135,38 @@ export default function CloudPlayer() {
           <span className="w-8 sm:w-10">{formatTime(duration)}</span>
         </div>
 
-        {/* 🌟 核心拦截：使用我们上面写的 safe 函数，阻止事件冒泡 */}
-        <div className="relative z-30 col-start-2 row-start-1 flex items-center justify-center gap-0.5 sm:gap-6">
-          <button aria-label="上一首" onClick={safePrevSong} className="grid size-9 place-items-center sm:size-auto text-slate-700 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors drop-shadow-sm relative z-20">
+        {/* 🌟 核心拦截：整个按钮区域都拦住点击/指针事件，防止移动端误触到底层 Link 跳转 */}
+        <div
+          className="relative z-30 col-start-2 row-start-1 flex items-center justify-center gap-0.5 sm:gap-6"
+          onClick={(e) => { e.preventDefault(); e.stopPropagation(); }}
+          onPointerDown={(e) => { e.stopPropagation(); }}
+        >
+          <button
+            type="button"
+            aria-label="上一首"
+            disabled={playlist.length <= 1}
+            onClick={safePrevSong}
+            className="grid size-10 place-items-center touch-manipulation sm:size-auto text-slate-700 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 active:scale-90 transition-all drop-shadow-sm disabled:opacity-40"
+          >
              <svg className="size-4 sm:size-6" fill="currentColor" viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
           </button>
 
-          <button aria-label={isPlaying ? "暂停" : "播放"} onClick={safeTogglePlay} className="size-10 sm:size-12 bg-indigo-500 text-white rounded-full flex items-center justify-center shadow-lg hover:bg-indigo-600 hover:scale-110 transition-all border-2 border-white/50 dark:border-slate-600 relative z-20">
+          <button
+            type="button"
+            aria-label={isPlaying ? "暂停" : "播放"}
+            onClick={safeTogglePlay}
+            className="size-10 sm:size-12 touch-manipulation bg-indigo-500 text-white rounded-full flex items-center justify-center shadow-lg hover:bg-indigo-600 hover:scale-110 active:scale-95 transition-all border-2 border-white/50 dark:border-slate-600"
+          >
             {isPlaying ? <svg className="size-4 sm:size-5" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg> : <svg className="size-4 sm:size-5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l12-7z"/></svg>}
           </button>
 
-          <button aria-label="下一首" onClick={safeNextSong} className="grid size-9 place-items-center sm:size-auto text-slate-700 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors drop-shadow-sm relative z-20">
+          <button
+            type="button"
+            aria-label="下一首"
+            disabled={playlist.length <= 1}
+            onClick={safeNextSong}
+            className="grid size-10 place-items-center touch-manipulation sm:size-auto text-slate-700 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 active:scale-90 transition-all drop-shadow-sm disabled:opacity-40"
+          >
              <svg className="size-4 sm:size-6" fill="currentColor" viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
           </button>
         </div>
