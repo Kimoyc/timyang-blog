@@ -17,16 +17,16 @@ export default function LatestMoments({ moments = [], photos = [] }: { moments?:
       image: photo.url,
       date: photo.createdAt ? new Date(photo.createdAt).toISOString() : '',
     })),
-  ].sort((a, b) => articleDateToTimestamp(b.date) - articleDateToTimestamp(a.date)).slice(0, 3);
+  ].sort((a, b) => articleDateToTimestamp(b.date) - articleDateToTimestamp(a.date));
 
   return (
-    <div className="flex h-full min-h-[360px] lg:min-h-[460px] w-full flex-col rounded-3xl border border-white/40 bg-white/40 p-5 shadow-xl backdrop-blur-md transition-colors duration-700 dark:border-white/10 dark:bg-slate-800/50 sm:p-6">
+    <div className="flex min-h-[360px] flex-1 w-full flex-col rounded-3xl border border-white/40 bg-white/40 p-5 shadow-xl backdrop-blur-md transition-colors duration-700 dark:border-white/10 dark:bg-slate-800/50 sm:p-6">
       <div className="mb-5 flex items-center justify-between gap-3">
         <div>
-          <h3 className="flex items-center gap-2 text-xl font-black sm:text-2xl tracking-widest text-slate-900 dark:text-white">
+          <h1 className="flex items-center gap-2 text-xl font-black sm:text-2xl tracking-widest text-slate-900 dark:text-white">
             <span className="h-4 w-1 rounded-full bg-purple-500"></span>
             说说
-          </h3>
+          </h1>
         </div>
         <Link href="/moments" className="shrink-0 text-xs font-bold text-indigo-600 transition-colors hover:text-indigo-500 dark:text-indigo-300">
           查看全部 →

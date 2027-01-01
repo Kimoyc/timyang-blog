@@ -1,4 +1,6 @@
-import { ArrowDown, ArrowUp } from 'lucide-react';
+import Link from 'next/link';
+import type { Metadata } from 'next';
+import type { ReactNode } from 'react';
 import fs from "../workers-content-fs";
 import path from 'path';
 import matter from 'gray-matter';
@@ -22,7 +24,47 @@ import LatestPostsList from '../components/LatestPostsList';
 import HomeActivity from '../components/HomeActivity';
 import LatestMoments from '../components/LatestMoments';
 
-export const metadata = { alternates: { canonical: "/" } };
+const homePages = [
+  { number: 1, href: '/', label: '概览' },
+  { number: 2, href: '/?page=2', label: '说说' },
+  { number: 3, href: '/?page=3', label: '文章' },
+] as const;
+
+type HomeProps = { searchParams: Promise<{ page?: string | string[] }> };
+type HomePageNumber = (typeof homePages)[number]['number'];
+
+function getHomePage(page: string | string[] | undefined): HomePageNumber {
+  if (page === '2') return 2;
+  if (page === '3') return 3;
+  return 1;
+}
+
+export async function generateMetadata({ searchParams }: HomeProps): Promise<Metadata> {
+  const page = homePages[getHomePage((await searchParams).page) - 1];
+  if (page.number === 1) return { alternates: { canonical: '/' } };
+  return {
+    title: `${page.label} | ${siteConfig.title}`,
+    alternates: { canonical: page.number === 2 ? '/moments' : '/articles' },
+  };
+}
+
+function HomePageFrame({ page, children }: { page: HomePageNumber; children: ReactNode }) {
+  return (
+    <PageTransition>
+      <main className="relative z-10 mx-auto flex min-h-svh w-full max-w-6xl flex-col gap-5 px-4 pb-8 pt-24 sm:px-6 md:gap-6 md:pt-20 lg:px-10">
+        <nav aria-label="首页分页" className="mx-auto flex w-fit max-w-full gap-1 rounded-2xl border border-white/40 bg-white/60 p-1 shadow-sm dark:border-white/10 dark:bg-slate-900/80">
+          {homePages.map(item => (
+            <Link key={item.number} href={item.href} prefetch={false} aria-current={page === item.number ? 'page' : undefined}
+              className="rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-800 hover:bg-white/65 aria-[current=page]:bg-indigo-700 aria-[current=page]:text-white dark:text-slate-200 dark:hover:bg-slate-700 dark:aria-[current=page]:bg-indigo-700">
+              {item.label}
+            </Link>
+          ))}
+        </nav>
+        {children}
+      </main>
+    </PageTransition>
+  );
+}
 
 function formatUpdateTime(dateString: string) {
   if (!dateString || dateString === '1970-01-01') return '刚刚更新';
@@ -34,8 +76,19 @@ function formatUpdateTime(dateString: string) {
   return `${year}.${month}.${day} ${hours}:${mins}`;
 }
 
-export default async function Home() {
+export default async function Home({ searchParams }: HomeProps) {
   await connection();
+  const page = getHomePage((await searchParams).page);
+
+  if (page === 2) {
+    const [moments, photos] = await Promise.all([getSiteMoments(), getWallPhotos()]);
+    return (
+      <HomePageFrame page={page}>
+        <LatestMoments moments={moments} photos={photos} />
+      </HomePageFrame>
+    );
+  }
+
   const postsDirectory = path.join(process.cwd(), 'posts');
   let allPosts: any[] = [];
   try {
@@ -87,6 +140,14 @@ export default async function Home() {
     console.error('读取在线发布文章失败', error);
   }
 
+  if (page === 3) {
+    return (
+      <HomePageFrame page={page}>
+        <LatestPostsList posts={allPosts} />
+      </HomePageFrame>
+    );
+  }
+
   const [allMoments, wallPhotos] = await Promise.all([getSiteMoments(), getWallPhotos()]);
   // 说说时间流已合并文字说说与照片墙照片，统计时按页面实际展示的条目数计算。
   const momentCount = allMoments.length + wallPhotos.length;
@@ -101,54 +162,33 @@ export default async function Home() {
 
   return (
     <ToastProvider>
-      <PageTransition>
-        <main className="home-screens relative z-10 mx-auto w-full max-w-6xl px-4 pb-10 sm:px-6 lg:px-10">
-          <section id="home-overview" aria-label="首页概览" tabIndex={-1}
-            className="flex min-h-svh flex-col justify-center gap-5 pb-6 pt-24 focus:outline-none md:gap-6 md:pt-20">
-            <div className="mx-auto flex w-full max-w-2xl items-center gap-3">
-              <div className="min-w-0 flex-1"><SearchBar posts={allPosts} /></div>
-              <ThemeToggleBlock />
+      <HomePageFrame page={page}>
+        <section aria-label="首页概览" className="flex flex-1 flex-col justify-center gap-5 md:gap-6">
+          <div className="mx-auto flex w-full max-w-2xl items-center gap-3">
+            <div className="min-w-0 flex-1"><SearchBar posts={allPosts} /></div>
+            <ThemeToggleBlock />
+          </div>
+
+          <div className="grid gap-5 md:gap-6 lg:grid-cols-[7fr_5fr]">
+            <div className="flex min-w-0 flex-col">
+              <ProfileCard postCount={allPosts.length} momentCount={momentCount} photoCount={realPhotoCount} />
             </div>
-
-            <div className="grid gap-5 md:gap-6 lg:grid-cols-[7fr_5fr]">
-              <div className="flex min-w-0 flex-col">
-                <ProfileCard postCount={allPosts.length} momentCount={momentCount} photoCount={realPhotoCount} />
-              </div>
-              <div className="flex min-w-0 flex-col">
-                <CloudPlayer />
-              </div>
+            <div className="flex min-w-0 flex-col">
+              <CloudPlayer />
             </div>
+          </div>
 
-            <HomeActivity activities={latestActivities} />
+          <HomeActivity activities={latestActivities} />
+        </section>
 
-            <a href="#home-reading" className="home-screen-link self-center">
-              <ArrowDown size={16} aria-hidden="true" />
-              下一屏 · 说说与文章
-            </a>
-          </section>
-
-          <section id="home-reading" aria-labelledby="home-reading-title" tabIndex={-1}
-            className="flex min-h-svh flex-col justify-center gap-5 border-t border-slate-400/30 py-8 focus:outline-none md:gap-6 md:pb-10 md:pt-20">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 id="home-reading-title" className="text-2xl font-black text-slate-900 drop-shadow-sm dark:text-white sm:text-3xl">说说与文章</h2>
-              <a href="#home-overview" className="home-screen-link">
-                <ArrowUp size={16} aria-hidden="true" />
-                返回首页概览
-              </a>
-            </div>
-
-            <div className="grid gap-5 md:grid-cols-2 md:gap-6">
-              <LatestMoments moments={allMoments} photos={wallPhotos} />
-              <LatestPostsList posts={allPosts} />
-            </div>
-          </section>
-
-          <div className="flex flex-col gap-6 pt-6">
+        <details className="rounded-2xl border border-white/40 bg-white/55 px-4 py-2 dark:border-white/10 dark:bg-slate-900/75">
+          <summary className="cursor-pointer py-2 text-sm font-semibold text-slate-800 dark:text-slate-100">每日选刊与站点数据</summary>
+          <div className="flex flex-col gap-6 py-4">
             <DailyBriefing />
             <SiteDashboard />
           </div>
-        </main>
-      </PageTransition>
+        </details>
+      </HomePageFrame>
     </ToastProvider>
   );
 }
