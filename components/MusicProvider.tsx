@@ -65,14 +65,9 @@ interface MusicContextType {
 }
 
 const MusicContext = createContext<MusicContextType | null>(null);
-const localPlaylist = siteConfig.localMusic.map((song) => ({
-  ...song,
-  lrcUrl: song.lrcUrl || null,
-  lyrics: [],
-}));
 
 export function MusicProvider({ children }: { children: ReactNode }) {
-  const [playlist, setPlaylist] = useState<any[]>(localPlaylist);
+  const [playlist, setPlaylist] = useState<any[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -154,14 +149,14 @@ export function MusicProvider({ children }: { children: ReactNode }) {
             failedIdsRef.current.clear();
             setPlaylist(mergedPlaylist);
             setCurrentIndex(0);
-          } else if (localPlaylist.length === 0) {
+          } else {
             setCurrentLyric("云端链路受阻");
           }
           setIsLoading(false);
         }
       } catch (error) {
         if (isMounted) {
-          if (localPlaylist.length === 0) setCurrentLyric("网络初始化失败");
+          setCurrentLyric("网络初始化失败");
           setIsLoading(false);
         }
       }
@@ -347,16 +342,8 @@ export function MusicProvider({ children }: { children: ReactNode }) {
       }
     }
 
-    // 所有网易云曲目都失败时回退到本地曲目
-    if (localPlaylist.length > 0 && playlist[0]?.src !== localPlaylist[0].src) {
-      failedIdsRef.current.clear();
-      setPlaylist(localPlaylist);
-      setCurrentIndex(0);
-      setCurrentLyric("云端音频暂不可用，已切换本地曲目");
-    } else {
-      setIsPlaying(false);
-      setCurrentLyric("当前音频无法播放");
-    }
+    setIsPlaying(false);
+    setCurrentLyric("当前歌单暂无可播放音频");
   };
 
   const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {

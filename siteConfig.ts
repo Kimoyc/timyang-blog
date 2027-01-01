@@ -40,16 +40,6 @@ export const siteConfig = {
     title: "Kimoyc_喜欢的音乐",
     autoPlay: false,
   },
-  localMusic: [
-    {
-      id: "amalee-connect",
-      title: 'Connect (From "Madoka Magica")',
-      artist: "AmaLee",
-      cover: "/music/amalee-connect.jpg",
-      src: "/api/audio?file=amalee-connect.mp3",
-      lrcUrl: "/music/amalee-connect.lrc",
-    },
-  ],
   social: {
     github: "",
     gitee: "",

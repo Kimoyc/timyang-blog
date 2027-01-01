@@ -7,7 +7,7 @@
 - **文章** `/articles` 支持 Markdown、封面、标签筛选及在线发布、编辑和删除。
 - **说说** `/moments` 将文字动态和照片合并为按时间排序的信息流，支持照片上传、点赞和评论。
 - **动态** `/comments` 汇总最近发布的内容及访客互动。
-- **音乐** `/music` 接入网易云歌单 API，支持分页加载全部免费可播曲目、站内兜底音频、同步歌词、搜索、播放模式与进度跳转，并与首页播放器及跨页悬浮播放器共享状态。
+- **音乐** `/music` 接入网易云歌单 API，支持分页加载免费可播曲目、同步歌词、搜索、播放模式与进度跳转，并与首页播放器及跨页悬浮播放器共享状态。
 - **可安装网页** 使用 PWA 清单和主屏幕图标，支持独立窗口启动。
 
 ## 本地开发
@@ -34,7 +34,7 @@ npx wrangler dev
 
 | 路径 | 用途 |
 | --- | --- |
-| `siteConfig.ts` | 站点名称、头像、背景、网易云歌单（`neteasePlaylist`）、兜底音频及社交链接 |
+| `siteConfig.ts` | 站点名称、头像、背景、网易云歌单（`neteasePlaylist`）及社交链接 |
 | `app/api/music/route.ts` | 网易云歌单分页查询（`playlistId`/`offset`/`limit`）与按需歌词代理（`lyricId`） |
 | `posts/`、`moments/` | 仓库中的 Markdown 文章及说说 |
 | `workers-content.mjs` | 生成 Worker 使用的 Markdown 内容快照 |
