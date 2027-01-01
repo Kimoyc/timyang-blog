@@ -68,16 +68,27 @@ export default function Navbar() {
 
   const route = pathname.startsWith('/posts/') ? '/articles' : pathname.replace(/\/$/, '') || '/';
   const activeIndex = navLinks.findIndex(link => link.href === route);
+  const brand = (
+    <>
+      {siteConfig.navTitle || siteConfig.authorName}
+      <span className="mx-1 text-indigo-500">{siteConfig.navSuffix || 'の'}</span>
+      {siteConfig.navAfter || '小站'}
+    </>
+  );
 
   return (
     <>
+      <header className="fixed inset-x-0 top-0 z-50 flex h-11 items-center border-b border-white/25 bg-white/55 px-4 shadow-sm backdrop-blur-md dark:border-white/10 dark:bg-slate-900/75 md:hidden">
+        <Link href="/" className="inline-flex h-full items-center text-base font-black tracking-tight text-slate-900 dark:text-white">
+          {brand}
+        </Link>
+      </header>
+
       {/* PC端导航栏 */}
       <header className={`hidden md:block has-[:focus-visible]:translate-y-0 w-full fixed top-0 left-0 right-0 z-50 transition-all duration-500 border-b ${showNav ? 'translate-y-0' : '-translate-y-full'} bg-white/40 dark:bg-slate-900/50 backdrop-blur-xl border-white/20 dark:border-white/5 shadow-sm`}>
         <div className="w-[90%] max-w-6xl mx-auto h-16 flex items-center justify-between px-4 sm:px-[30px] box-border">
           <Link href="/" className="text-xl font-black text-slate-800 dark:text-white tracking-tighter hover:text-indigo-600 dark:hover:text-indigo-400 transition-all duration-300">
-            {siteConfig.navTitle || siteConfig.authorName}
-            <span className="text-indigo-500 mx-1">{siteConfig.navSuffix || 'の'}</span>
-            {siteConfig.navAfter || '小站'}
+            {brand}
           </Link>
           <nav aria-label="主导航" className="relative grid grid-cols-7 w-[26.25rem] text-center text-sm font-bold">
             {/* PC端依然使用全量的 navLinks */}

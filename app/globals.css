@@ -127,3 +127,25 @@ input[type=range]::-webkit-slider-thumb {
     scroll-behavior: smooth;
   }
 }
+
+@media (max-width: 639px) and (min-height: 700px) {
+  .home-activity {
+    padding: 1rem;
+  }
+
+  .home-activity-column {
+    padding: 0.625rem;
+  }
+
+  .home-activity-items {
+    gap: 0.5rem;
+  }
+
+  .home-activity-item-title {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
