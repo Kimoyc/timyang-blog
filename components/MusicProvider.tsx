@@ -58,6 +58,10 @@ interface MusicContextType {
   setVolume: (value: number) => void;
   toggleMute: () => void;
   togglePlayMode: () => void;
+  loadMoreSongs: () => Promise<void>;
+  hasMoreSongs: boolean;
+  isLoadingMore: boolean;
+  totalPlaylistCount: number;
 }
 
 const MusicContext = createContext<MusicContextType | null>(null);
@@ -85,53 +89,67 @@ export function MusicProvider({ children }: { children: ReactNode }) {
 
   const audioRef = useRef<HTMLAudioElement>(null);
   const failedIdsRef = useRef<Set<string>>(new Set());
+  const nextOffsetRef = useRef<number>(0);
+  const [totalPlaylistCount, setTotalPlaylistCount] = useState(0);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+
+  const mapRawSongs = (rawResults: any[]) =>
+    rawResults
+      .filter((song: any) => song && song.url && !song.error)
+      .map((song: any) => ({
+        id: String(song.id || Math.random()),
+        title: song.name || '未知歌曲',
+        artist: song.artist || song.author || '未知歌手',
+        cover: song.cover || song.pic || '/images/cover-default.jpg',
+        src: song.url,
+        lrcUrl: song.lrcUrl || null,
+        lyrics: song.lrc ? parseLrc(song.lrc) : []
+      }));
+
+  const PAGE_SIZE = 30;
 
   useEffect(() => {
     let isMounted = true;
     const fetchMusicData = async () => {
       try {
         const neteasePlaylistId = siteConfig.neteasePlaylist?.id;
-        const requests: Promise<any>[] = [];
+        let neteaseRaw: any[] = [];
+        let total = 0;
 
         if (neteasePlaylistId) {
-          requests.push(
-            fetch(`/api/music?playlistId=${encodeURIComponent(neteasePlaylistId)}&limit=20`)
-              .then((res) => (res.ok ? res.json() : []))
-              .catch(() => [])
-          );
+          try {
+            const res = await fetch(
+              `/api/music?playlistId=${encodeURIComponent(neteasePlaylistId)}&offset=0&limit=${PAGE_SIZE}`
+            );
+            if (res.ok) {
+              total = Number(res.headers.get('X-Total-Count') || '0') || 0;
+              const data = await res.json();
+              if (Array.isArray(data)) {
+                neteaseRaw = data;
+                nextOffsetRef.current = PAGE_SIZE;
+              }
+            }
+          } catch {
+            neteaseRaw = [];
+          }
         }
 
+        let extraRaw: any[] = [];
         if (siteConfig.cloudMusicIds?.length > 0) {
-          requests.push(
-            fetch(`/api/music?ids=${siteConfig.cloudMusicIds.join(',')}`)
-              .then((res) => (res.ok ? res.json() : []))
-              .catch(() => [])
-          );
+          extraRaw = await fetch(`/api/music?ids=${siteConfig.cloudMusicIds.join(',')}`)
+            .then((res) => (res.ok ? res.json() : []))
+            .catch(() => []);
         }
-
-        const responses = await Promise.all(requests);
-        const rawResults = responses.flatMap((data) => (Array.isArray(data) ? data : []));
 
         const seenIds = new Set<string>();
-        const mergedPlaylist = rawResults
-          .filter((song: any) => {
-            if (!song || !song.url || song.error) return false;
-            const id = String(song.id || song.url);
-            if (seenIds.has(id)) return false;
-            seenIds.add(id);
-            return true;
-          })
-          .map((song: any) => ({
-            id: String(song.id || Math.random()),
-            title: song.name || '未知歌曲',
-            artist: song.artist || song.author || '未知歌手',
-            cover: song.cover || song.pic || '/images/cover-default.jpg',
-            src: song.url,
-            lrcUrl: song.lrcUrl || null,
-            lyrics: song.lrc ? parseLrc(song.lrc) : []
-          }));
+        const mergedPlaylist = mapRawSongs([...neteaseRaw, ...extraRaw]).filter((song) => {
+          if (seenIds.has(song.id)) return false;
+          seenIds.add(song.id);
+          return true;
+        });
 
         if (isMounted) {
+          if (total > 0) setTotalPlaylistCount(total);
           if (mergedPlaylist.length > 0) {
             failedIdsRef.current.clear();
             setPlaylist(mergedPlaylist);
@@ -157,6 +175,40 @@ export function MusicProvider({ children }: { children: ReactNode }) {
 
     return () => { isMounted = false; };
   }, []);
+
+  const hasMoreSongs =
+    Boolean(siteConfig.neteasePlaylist?.id) &&
+    totalPlaylistCount > 0 &&
+    nextOffsetRef.current < totalPlaylistCount;
+
+  const loadMoreSongs = async () => {
+    const neteasePlaylistId = siteConfig.neteasePlaylist?.id;
+    if (!neteasePlaylistId || isLoadingMore || !hasMoreSongs) return;
+
+    setIsLoadingMore(true);
+    try {
+      const offset = nextOffsetRef.current;
+      const res = await fetch(
+        `/api/music?playlistId=${encodeURIComponent(neteasePlaylistId)}&offset=${offset}&limit=${PAGE_SIZE}`
+      );
+      if (res.ok) {
+        const total = Number(res.headers.get('X-Total-Count') || '0') || totalPlaylistCount;
+        const data = await res.json();
+        nextOffsetRef.current = offset + PAGE_SIZE;
+        setTotalPlaylistCount(total);
+        if (Array.isArray(data) && data.length > 0) {
+          const incoming = mapRawSongs(data);
+          setPlaylist((prev) => {
+            const existingIds = new Set(prev.map((s) => String(s.id)));
+            const uniqueIncoming = incoming.filter((s) => !existingIds.has(s.id));
+            return uniqueIncoming.length > 0 ? [...prev, ...uniqueIncoming] : prev;
+          });
+        }
+      }
+    } finally {
+      setIsLoadingMore(false);
+    }
+  };
 
   useEffect(() => {
     if (playlist.length === 0) return;
@@ -338,7 +390,8 @@ export function MusicProvider({ children }: { children: ReactNode }) {
         playlist, currentIndex, currentSong, isPlaying, progress, currentTime, duration, currentLyric, isLoading,
         volume, isMuted, playMode, // 暴露新状态
         togglePlay, nextSong, prevSong, handleSeek,
-        playSong, setVolume, toggleMute, togglePlayMode // 暴露新方法
+        playSong, setVolume, toggleMute, togglePlayMode,
+        loadMoreSongs, hasMoreSongs, isLoadingMore, totalPlaylistCount // 暴露歌单分页方法
     }}>
       {children}
       {currentSong && (

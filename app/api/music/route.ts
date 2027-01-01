@@ -96,10 +96,15 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Invalid playlistId parameter' }, { status: 400 })
     }
 
-    const rawLimit = Number(searchParams.get('limit') || '20')
+    const rawLimit = Number(searchParams.get('limit') || '30')
     const limit = Number.isFinite(rawLimit)
       ? Math.max(1, Math.min(50, Math.floor(rawLimit)))
-      : 20
+      : 30
+
+    const rawOffset = Number(searchParams.get('offset') || '0')
+    const offset = Number.isFinite(rawOffset)
+      ? Math.max(0, Math.floor(rawOffset))
+      : 0
 
     try {
       const playlistRes = await fetch(
@@ -115,17 +120,22 @@ export async function GET(request: NextRequest) {
       }
 
       const playlistData = await playlistRes.json()
-      const trackIds: string[] = (
-        playlistData?.playlist?.trackIds?.length
-          ? playlistData.playlist.trackIds
-          : playlistData?.playlist?.tracks || []
-      )
-        .slice(0, limit)
+      const allTrackItems: Array<{ id: number | string }> = playlistData?.playlist?.trackIds?.length
+        ? playlistData.playlist.trackIds
+        : playlistData?.playlist?.tracks || []
+
+      const trackIds: string[] = allTrackItems
+        .slice(offset, offset + limit)
         .map((item: { id: number | string }) => String(item.id))
         .filter((id: string) => /^\d+$/.test(id))
 
       if (trackIds.length === 0) {
-        return NextResponse.json([])
+        return NextResponse.json([], {
+          headers: {
+            'Cache-Control': 'public, max-age=300',
+            'X-Total-Count': String(allTrackItems.length),
+          },
+        })
       }
 
       const detailRes = await fetch(
@@ -148,7 +158,10 @@ export async function GET(request: NextRequest) {
       const selectedSongs = freeSongs.length > 0 ? freeSongs : songs
 
       return NextResponse.json(selectedSongs.map((song) => mapSong(song)), {
-        headers: { 'Cache-Control': 'public, max-age=300' },
+        headers: {
+          'Cache-Control': 'public, max-age=300',
+          'X-Total-Count': String(allTrackItems.length),
+        },
       })
     } catch (error) {
       console.error(`[api/music] 获取歌单 ${playlistId} 失败:`, error)
