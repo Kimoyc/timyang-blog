@@ -35,6 +35,11 @@ export const siteConfig = {
   // 5. 首页照片墙预览图
   photoWallImage: "/images/wallpaper-1.jpg",
   cloudMusicIds: [],
+  neteasePlaylist: {
+    id: "597533667",
+    title: "Kimoyc_喜欢的音乐",
+    autoPlay: false,
+  },
   localMusic: [
     {
       id: "amalee-connect",

@@ -4,7 +4,7 @@ import MusicClient from "./MusicClient";
 // 🌟 这里是服务端渲染，完美支持 metadata
 export const metadata = {
   alternates: { canonical: "/music" },
-  description: "浏览 Kimoyc 分享的歌单，收听音乐并查看歌词。",
+  description: "收听 Kimoyc_ 分享的网易云音乐歌单。",
   title: "音乐馆 | " + siteConfig.title,
 };
 
