@@ -12,10 +12,10 @@ export type Project = {
 export const projectsData: Project[] = [
   {
     id: 'timyang-blog',
-    name: 'Timyang Blog',
+    name: 'Kimoyc Blog',
     description: '本站的源代码，包含文章、说说、照片和访客留言。',
     icon: '📝',
-    githubUrl: 'https://github.com/muyu128/timyang-blog',
+    githubUrl: 'https://github.com/Kimoyc/timyang-blog',
     tags: ['Next.js', 'TypeScript', 'Cloudflare Workers'],
   },
 ];

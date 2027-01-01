@@ -2,10 +2,38 @@
 
 import { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { GitCommitHorizontal, Clock } from 'lucide-react';
 import BackButton from '../../components/BackButton'; // 注意层级路径
 import { projectsData } from '../../data/projects';
 
-export default function ProjectsBoard() {
+export type LatestCommitInfo = {
+  sha: string;
+  message: string;
+  date: string;
+  url: string;
+};
+
+function formatCommitTime(isoDate: string) {
+  const parsed = new Date(isoDate);
+  if (Number.isNaN(parsed.getTime())) return isoDate;
+  return new Intl.DateTimeFormat('zh-CN', {
+    timeZone: 'Asia/Shanghai',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  })
+    .format(parsed)
+    .replace(/\//g, '-');
+}
+
+export default function ProjectsBoard({
+  latestBlogCommit,
+}: {
+  latestBlogCommit?: LatestCommitInfo | null;
+}) {
   const [searchQuery, setSearchQuery] = useState("");
 
   // 搜索过滤逻辑
@@ -71,10 +99,11 @@ export default function ProjectsBoard() {
                 href={project.githubUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="block h-full rounded-3xl border border-white/70 bg-white/90 p-6 shadow-xl backdrop-blur-xl transition-all duration-700 hover:-translate-y-1 hover:shadow-indigo-500/20 group relative overflow-hidden dark:border-white/10 dark:bg-slate-900/90 md:p-8"
+                className="flex h-full flex-col rounded-3xl border border-white/70 bg-white/90 p-6 shadow-xl backdrop-blur-xl transition-all duration-700 hover:-translate-y-1 hover:shadow-indigo-500/20 group relative overflow-hidden dark:border-white/10 dark:bg-slate-900/90 md:p-8"
               >
                 {/* 装饰性光晕 */}
-                <div className="absolute -top-10 -right-10 w-32 h-32 bg-indigo-500/10 rounded-full blur-2xl group-hover:bg-indigo-500/20 transition-colors duration-700"></div>
+                <div className="absolute -top-10 -right-10 w-32 h-32 bg-purple-400/15 rounded-full blur-2xl group-hover:bg-purple-400/25 transition-colors duration-700"></div>
+                <div className="absolute -bottom-10 -left-10 w-32 h-32 bg-indigo-500/10 rounded-full blur-2xl group-hover:bg-indigo-500/20 transition-colors duration-700"></div>
 
                 <div className="flex items-start justify-between mb-4 relative z-10">
                   <div className="flex items-center gap-4">
@@ -100,6 +129,31 @@ export default function ProjectsBoard() {
                     </span>
                   ))}
                 </div>
+
+                {project.id === 'timyang-blog' && latestBlogCommit && (
+                  <div className="relative z-10 mt-5 pt-4 border-t border-slate-200/80 dark:border-white/10 flex flex-col gap-1.5 text-xs">
+                    <div className="flex items-center justify-between gap-2 text-slate-500 dark:text-slate-400">
+                      <span className="inline-flex items-center gap-1.5 font-bold text-purple-600 dark:text-purple-300">
+                        <GitCommitHorizontal className="size-3.5 shrink-0" aria-hidden="true" />
+                        <span>最近推送</span>
+                        {latestBlogCommit.sha && (
+                          <code className="rounded bg-indigo-500/10 px-1.5 py-0.5 font-mono text-[10px] text-indigo-600 dark:text-indigo-300">
+                            {latestBlogCommit.sha}
+                          </code>
+                        )}
+                      </span>
+                      <span className="inline-flex items-center gap-1 tabular-nums shrink-0">
+                        <Clock className="size-3 shrink-0" aria-hidden="true" />
+                        <time dateTime={latestBlogCommit.date}>
+                          {formatCommitTime(latestBlogCommit.date)}
+                        </time>
+                      </span>
+                    </div>
+                    <p className="text-slate-700 dark:text-slate-200 font-medium leading-snug truncate">
+                      {latestBlogCommit.message}
+                    </p>
+                  </div>
+                )}
               </a>
             </motion.div>
           ))}

@@ -1,7 +1,36 @@
 "use client";
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useState, useCallback } from 'react';
 
 const ThemeContext = createContext({ isDark: true, toggleTheme: () => {} });
+
+const STORAGE_KEY = 'blog-theme';
+const THEME_COLOR_DARK = '#101826';
+const THEME_COLOR_LIGHT = '#f7fafd';
+
+function applyTheme(dark: boolean) {
+  const root = document.documentElement;
+  root.classList.toggle('dark', dark);
+  root.dataset.theme = dark ? 'dark' : 'light';
+  root.style.colorScheme = dark ? 'dark' : 'light';
+
+  // 同步 PWA 状态栏/标题栏主题色
+  const themeColor = dark ? THEME_COLOR_DARK : THEME_COLOR_LIGHT;
+  let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+  if (!meta) {
+    meta = document.createElement('meta');
+    meta.name = 'theme-color';
+    document.head.appendChild(meta);
+  }
+  meta.content = themeColor;
+}
+
+function readSavedTheme(): boolean {
+  try {
+    return localStorage.getItem(STORAGE_KEY) !== 'light';
+  } catch {
+    return true;
+  }
+}
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   // 默认设为 true，这样在读取到配置前，如果是夜间模式就不会闪烁
@@ -9,39 +38,43 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    // 标记组件已挂载，避免 hydration 报错
+    const isDarkMode = readSavedTheme();
+    setIsDark(isDarkMode);
+    applyTheme(isDarkMode);
     setMounted(true);
 
-    // 从 localStorage 读取真实状态
-    const savedTheme = localStorage.getItem('blog-theme');
-    // 如果没有记录，默认给深色模式（流萤飞舞）
-    const isDarkMode = savedTheme !== 'light';
-    setIsDark(isDarkMode);
-
-    const root = document.documentElement;
-    if (isDarkMode) {
-      root.classList.add('dark');
-    } else {
-      root.classList.remove('dark');
-    }
+    // 兼容 PWA 从后台恢复 / bfcache 或多标签页切换
+    const handleSync = () => {
+      const latest = readSavedTheme();
+      setIsDark(latest);
+      applyTheme(latest);
+    };
+    window.addEventListener('pageshow', handleSync);
+    window.addEventListener('storage', handleSync);
+    return () => {
+      window.removeEventListener('pageshow', handleSync);
+      window.removeEventListener('storage', handleSync);
+    };
   }, []);
 
-  // 极其重要：监听 isDark 状态，只要它变了，立刻强制更新 html 标签，防止路由切换丢失
+  // 监听 isDark 状态变化，确保路由切换后 html class / color-scheme / theme-color 保持一致
   useEffect(() => {
     if (!mounted) return;
-    const root = document.documentElement;
-    if (isDark) {
-      root.classList.add('dark');
-    } else {
-      root.classList.remove('dark');
-    }
+    applyTheme(isDark);
   }, [isDark, mounted]);
 
-  const toggleTheme = () => {
-    const newDark = !isDark;
-    setIsDark(newDark);
-    localStorage.setItem('blog-theme', newDark ? 'dark' : 'light');
-  };
+  const toggleTheme = useCallback(() => {
+    setIsDark((prev) => {
+      const newDark = !prev;
+      applyTheme(newDark);
+      try {
+        localStorage.setItem(STORAGE_KEY, newDark ? 'dark' : 'light');
+      } catch {
+        // 某些 PWA/隐私模式禁用存储时仍保持当次会话可切换
+      }
+      return newDark;
+    });
+  }, []);
 
   // 在客户端挂载完成前，为了防止闪屏，先隐藏内容
   if (!mounted) {

@@ -85,8 +85,26 @@ export function MusicProvider({ children }: { children: ReactNode }) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const failedIdsRef = useRef<Set<string>>(new Set());
   const nextOffsetRef = useRef<number>(0);
+  const shouldPlayRef = useRef(false);
+  const isTransitioningRef = useRef(false);
   const [totalPlaylistCount, setTotalPlaylistCount] = useState(0);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
+
+  const attemptPlay = (audio: HTMLAudioElement | null) => {
+    if (!audio) return;
+    const playPromise = audio.play();
+    if (playPromise !== undefined) {
+      playPromise.catch((err: any) => {
+        // 切歌导致的 AbortError 不应关闭播放意图
+        if (err?.name === 'AbortError') return;
+        // 浏览器还没缓冲好时交给 onCanPlay 继续尝试
+        if (isTransitioningRef.current && err?.name !== 'NotAllowedError') return;
+        isTransitioningRef.current = false;
+        shouldPlayRef.current = false;
+        setIsPlaying(false);
+      });
+    }
+  };
 
   const mapRawSongs = (rawResults: any[]) =>
     rawResults
@@ -240,11 +258,9 @@ export function MusicProvider({ children }: { children: ReactNode }) {
       setCurrentLyric("♪ 暂无歌词 ♪");
     }
 
-    if (isPlaying && audioRef.current) {
-      const playPromise = audioRef.current.play();
-      if (playPromise !== undefined) {
-        playPromise.catch(() => setIsPlaying(false));
-      }
+    if (shouldPlayRef.current && audioRef.current) {
+      isTransitioningRef.current = true;
+      attemptPlay(audioRef.current);
     }
     return () => { isMounted = false; };
   }, [currentIndex, playlist.length]); // 移除 playlist 依赖防止无限循环，只依赖长度
@@ -257,16 +273,25 @@ export function MusicProvider({ children }: { children: ReactNode }) {
   }, [volume, isMuted]);
 
   const togglePlay = () => {
-    if (audioRef.current) {
-      if (isPlaying) audioRef.current.pause();
-      else audioRef.current.play().catch(() => setIsPlaying(false));
-      setIsPlaying(!isPlaying);
+    const audio = audioRef.current;
+    if (!audio) return;
+    if (isPlaying) {
+      shouldPlayRef.current = false;
+      isTransitioningRef.current = false;
+      audio.pause();
+      setIsPlaying(false);
+    } else {
+      shouldPlayRef.current = true;
+      isTransitioningRef.current = false;
+      setIsPlaying(true);
+      attemptPlay(audio);
     }
   };
 
   // 🌟 5. 重写 nextSong，加入对随机模式的处理
   const nextSong = () => {
     if (playlist.length <= 1) return;
+    if (shouldPlayRef.current) isTransitioningRef.current = true;
     setCurrentTime(0);
     setProgress(0);
     if (playMode === 'random') {
@@ -281,6 +306,7 @@ export function MusicProvider({ children }: { children: ReactNode }) {
 
   const prevSong = () => {
     if (playlist.length <= 1) return;
+    if (shouldPlayRef.current) isTransitioningRef.current = true;
     setCurrentTime(0);
     setProgress(0);
     if (playMode === 'random') {
@@ -295,8 +321,12 @@ export function MusicProvider({ children }: { children: ReactNode }) {
 
   // 🌟 6. 暴露直接播放指定歌曲的方法
   const playSong = (index: number) => {
+    shouldPlayRef.current = true;
+    isTransitioningRef.current = true;
+    setCurrentTime(0);
+    setProgress(0);
     setCurrentIndex(index);
-    if (!isPlaying) setIsPlaying(true); // 保证切歌后自动播放
+    setIsPlaying(true); // 保证切歌后自动播放
   };
 
   const handleTimeUpdate = () => {
@@ -315,13 +345,19 @@ export function MusicProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  // 🌟 7. 处理歌曲结束
+  // 🌟 7. 处理歌曲结束（保持播放意图，避免被浏览器自动派发的 pause 事件中断）
   const handleEnded = () => {
+    shouldPlayRef.current = true;
+    isTransitioningRef.current = true;
+    setIsPlaying(true);
     if (playMode === 'single' && audioRef.current) {
-       audioRef.current.currentTime = 0;
-       audioRef.current.play();
-    } else {
-       nextSong();
+      audioRef.current.currentTime = 0;
+      attemptPlay(audioRef.current);
+    } else if (playlist.length > 1) {
+      nextSong();
+    } else if (audioRef.current) {
+      audioRef.current.currentTime = 0;
+      attemptPlay(audioRef.current);
     }
   };
 
@@ -336,12 +372,17 @@ export function MusicProvider({ children }: { children: ReactNode }) {
         (song, idx) => idx !== currentIndex && !failedIdsRef.current.has(String(song.id))
       );
       if (nextIndex !== -1) {
+        if (shouldPlayRef.current) isTransitioningRef.current = true;
         setCurrentLyric("当前曲目暂不可播放，已自动切换");
+        setCurrentTime(0);
+        setProgress(0);
         setCurrentIndex(nextIndex);
         return;
       }
     }
 
+    isTransitioningRef.current = false;
+    shouldPlayRef.current = false;
     setIsPlaying(false);
     setCurrentLyric("当前歌单暂无可播放音频");
   };
@@ -397,8 +438,23 @@ export function MusicProvider({ children }: { children: ReactNode }) {
         <audio
           ref={audioRef}
           src={currentSong.src}
-          onPlay={() => setIsPlaying(true)}
-          onPause={() => setIsPlaying(false)}
+          preload="auto"
+          onPlay={() => {
+            isTransitioningRef.current = false;
+            shouldPlayRef.current = true;
+            setIsPlaying(true);
+          }}
+          onPause={() => {
+            // 切歌或自然播完时浏览器会先触发 pause，不要把播放意图清掉
+            if (audioRef.current?.ended || isTransitioningRef.current) return;
+            shouldPlayRef.current = false;
+            setIsPlaying(false);
+          }}
+          onCanPlay={() => {
+            if (shouldPlayRef.current && isTransitioningRef.current && audioRef.current?.paused) {
+              attemptPlay(audioRef.current);
+            }
+          }}
           onTimeUpdate={handleTimeUpdate}
           onEnded={handleEnded} // 使用我们重写的结束处理
           onError={handleAudioError}
