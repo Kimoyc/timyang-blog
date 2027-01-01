@@ -22,7 +22,7 @@ export default function HomeActivity({ activities }: { activities: ActivityItem[
     return () => controller.abort();
   }, []);
 
-  const commentItems = (comments ?? []).map(comment => ({
+  const commentItems = (comments ?? []).slice(0, 3).map(comment => ({
     id: String(comment.id),
     date: new Date(comment.createdAt).toISOString(),
     title: comment.body,

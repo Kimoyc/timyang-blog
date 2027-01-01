@@ -20,7 +20,6 @@ import { ToastProvider } from '../components/ToastProvider';
 import LatestPostsList from '../components/LatestPostsList';
 import HomeActivity from '../components/HomeActivity';
 import LatestMoments from '../components/LatestMoments';
-import DanmakuBackground from '../components/DanmakuBackground';
 
 export const metadata = { alternates: { canonical: "/" } };
 

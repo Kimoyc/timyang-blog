@@ -37,17 +37,24 @@ export default function AboutClient({
   // Keep the wrapper mounted so rapid switches transition from the current height.
   useLayoutEffect(() => {
     const panel = panelRef.current;
-    const content = panel?.firstElementChild;
+    const content = panel?.querySelector<HTMLElement>('[data-about-content]');
     if (!panel || !content) return;
     const measure = () => {
-      panel.style.height = content.getBoundingClientRect().height + 'px';
+      const height = content.offsetHeight + 'px';
+      if (panel.style.height !== height) panel.style.height = height;
     };
     measure();
+    const entrance = window.matchMedia('(prefers-reduced-motion: no-preference)').matches
+      ? content.animate([{ opacity: 0.65 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' })
+      : undefined;
     const observer = new ResizeObserver(measure);
     observer.observe(content);
     const heatmap = heatmapScrollRef.current;
     if (heatmap) heatmap.scrollLeft = heatmap.scrollWidth;
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      entrance?.cancel();
+    };
   }, [activeTab]);
 
   const formatDateTime = (dateStr: string) => {
@@ -151,9 +158,9 @@ export default function AboutClient({
 
         <div className="w-full h-px bg-slate-300/50 dark:bg-slate-700 mb-6 md:mb-8"></div>
 
-        <div id="about-panel" ref={panelRef} className="overflow-clip transition-[height] duration-300 ease-in-out motion-reduce:transition-none">
+        <div id="about-panel" ref={panelRef} className="overflow-clip [overflow-anchor:none] transition-[height] duration-350 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none">
           {activeTab === 'intro' && (
-            <div className="flow-root">
+            <div data-about-content className="flow-root">
               <div className="relative">
                 <style>{`
                   .prose h1 { font-size: 1.8rem !important; font-weight: 900 !important; margin-bottom: 1.2rem !important; margin-top: 2rem !important; line-height: 1.3 !important; color: inherit !important; }
@@ -208,7 +215,7 @@ export default function AboutClient({
           )}
 
           {activeTab === 'activity' && (
-            <div className="flow-root">
+            <div data-about-content className="flow-root">
 
               <div className="mb-12 p-5 md:p-8 bg-slate-50/50 dark:bg-slate-900/30 rounded-3xl border border-slate-200/50 dark:border-white/5 shadow-inner">
                 <h2 className="text-lg font-black text-slate-800 dark:text-white mb-6 flex items-center gap-2">
@@ -231,7 +238,7 @@ export default function AboutClient({
                     </div>
                   </div>
 
-                  <div ref={heatmapScrollRef} role="region" aria-label="近一年更新热力图" tabIndex={0} className="flex-1 overflow-x-auto pb-4 custom-scrollbar relative">
+                  <div ref={heatmapScrollRef} role="region" aria-label="近一年更新热力图" tabIndex={0} className="min-w-0 flex-1 overflow-x-auto pb-4 custom-scrollbar relative">
                     <div className="min-w-[700px]">
 
                       <div className="flex gap-[4px] text-[10px] text-slate-400 mb-1 h-4">

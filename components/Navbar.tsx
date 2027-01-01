@@ -89,12 +89,11 @@ export default function Navbar() {
                 </Link>
               );
             })}
-            {activeIndex >= 0 && (
-              <span aria-hidden="true" className="absolute left-0 bottom-0 flex w-1/7 justify-center transition-transform duration-300 ease-out motion-reduce:transition-none"
-                style={{ transform: `translateX(${activeIndex * 100}%)` }}>
-                <span className="size-1 rounded-full bg-indigo-600 dark:bg-indigo-300" />
-              </span>
-            )}
+            <span aria-hidden="true"
+              className="pointer-events-none absolute bottom-0 left-0 grid w-1/7 place-items-center transition-[transform,opacity] duration-350 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+              style={{ transform: `translate3d(${Math.max(0, activeIndex) * 100}%,0,0)`, opacity: activeIndex < 0 ? 0 : 1 }}>
+              <span className="size-1.5 rounded-full bg-indigo-600 dark:bg-indigo-300" />
+            </span>
           </nav>
         </div>
       </header>

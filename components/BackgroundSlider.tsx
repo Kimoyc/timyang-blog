@@ -25,11 +25,11 @@ export default function BackgroundSlider() {
   useEffect(() => { setIndex(0); }, [images.length]);
 
   return (
-    <div className="absolute inset-0 z-[-10] overflow-hidden">
+    <div className="absolute -inset-3 z-[-10] blur-md">
       {images.map((img, i) => (
         <div
           key={img}
-          className="absolute inset-0 transition-opacity duration-[2000ms] ease-in-out transform-gpu"
+          className="absolute inset-0 transition-opacity duration-[2000ms] ease-in-out"
           style={{
             backgroundImage: `url(${img})`,
             backgroundSize: 'cover',
