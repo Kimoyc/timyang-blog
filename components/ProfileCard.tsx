@@ -17,11 +17,11 @@ export default function ProfileCard({ postCount, momentCount, photoCount }: { po
   return (
     <div
       onClick={() => router.push('/about')}
-      className="md:col-span-7 rounded-3xl bg-white/40 dark:bg-slate-800/50 backdrop-blur-md border border-white/40 dark:border-white/10 shadow-xl p-5 sm:p-6 md:p-8 flex flex-col justify-between transition-all duration-700 hover:scale-[1.01] cursor-pointer group relative overflow-hidden h-full min-h-[220px] md:min-h-[280px]"
+      className="md:col-span-7 rounded-3xl bg-white/40 dark:bg-slate-800/50 backdrop-blur-md border border-white/40 dark:border-white/10 shadow-xl p-3 sm:p-6 md:p-8 flex flex-col justify-between transition-all duration-700 hover:scale-[1.01] cursor-pointer group relative overflow-hidden h-full sm:min-h-[220px] md:min-h-[280px]"
     >
       <div className="flex items-start justify-between relative z-10">
-        <div className="flex items-center gap-4 md:gap-6 w-full">
-          <div className="w-16 h-16 sm:w-20 sm:h-20 md:w-24 md:h-24 rounded-xl md:rounded-2xl bg-gradient-to-tr from-indigo-500 to-purple-500 p-1 shadow-lg flex-shrink-0 transition-transform duration-500 group-hover:rotate-3">
+        <div className="flex items-center gap-3 sm:gap-4 md:gap-6 w-full">
+          <div className="w-12 h-12 sm:w-20 sm:h-20 md:w-24 md:h-24 rounded-xl md:rounded-2xl bg-gradient-to-tr from-indigo-500 to-purple-500 p-1 shadow-lg flex-shrink-0 transition-transform duration-500 group-hover:rotate-3">
             <img src={siteConfig.avatarUrl} alt="avatar" className="w-full h-full rounded-lg md:rounded-xl object-cover bg-white" />
           </div>
           <div className="flex-1 min-w-0">
@@ -39,8 +39,8 @@ export default function ProfileCard({ postCount, momentCount, photoCount }: { po
         </div>
       </div>
 
-      <div className="flex flex-col md:flex-row items-center md:items-end justify-between mt-6 md:mt-8 gap-5 md:gap-6 relative z-10">
-        <div className="flex gap-2 sm:gap-6 w-full md:w-auto justify-between sm:justify-around md:justify-start px-2 sm:px-0">
+      <div className="flex sm:flex-col md:flex-row flex-wrap sm:flex-nowrap items-center md:items-end justify-between mt-2 sm:mt-6 md:mt-8 gap-2 sm:gap-5 md:gap-6 relative z-10">
+        <div className="flex gap-0.5 sm:gap-6 sm:w-full md:w-auto sm:justify-around md:justify-start">
           <StatItem href="/articles" count={postCount} label="文章" color="text-indigo-600 dark:text-indigo-400" />
           <div className="w-px h-8 md:h-10 bg-slate-300/50 dark:bg-slate-700 hidden md:block"></div>
           <StatItem href="/moments" count={momentCount} label="说说" color="text-purple-600 dark:text-purple-400" />
@@ -48,7 +48,7 @@ export default function ProfileCard({ postCount, momentCount, photoCount }: { po
           <StatItem href="/moments#photos" count={photoCount} label="照片" color="text-pink-600 dark:text-pink-400" />
         </div>
 
-        <div className="flex gap-2 md:gap-3 flex-wrap justify-center md:justify-end w-full md:w-auto" onClick={(e) => e.stopPropagation()}>
+        <div className="flex gap-2 md:gap-3 flex-wrap justify-center md:justify-end sm:w-full md:w-auto" onClick={(e) => e.stopPropagation()}>
           <SocialBtn type="github" url={siteConfig.social?.github} />
           <SocialBtn type="gitee" url={siteConfig.social?.gitee} />
           <SocialBtn type="google" url={siteConfig.social?.google} />
@@ -63,8 +63,8 @@ export default function ProfileCard({ postCount, momentCount, photoCount }: { po
 
 function StatItem({ href, count, label, color }: { href: string, count: number, label: string, color: string }) {
   return (
-    <Link href={href} onClick={(e) => e.stopPropagation()} aria-label={`查看${label}：${count}`} className="text-center group/stat px-2 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500">
-      <div className={`text-xl md:text-2xl font-black ${color} transition-transform group-hover/stat:scale-110`}>{count}</div>
+    <Link href={href} onClick={(e) => e.stopPropagation()} aria-label={`查看${label}：${count}`} className="text-center group/stat px-1.5 sm:px-2 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500">
+      <div className={`text-base sm:text-xl md:text-2xl font-black ${color} transition-transform group-hover/stat:scale-110`}>{count}</div>
       <div className="text-[9px] md:text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest mt-0.5">{label}</div>
     </Link>
   );
@@ -86,11 +86,11 @@ function SocialBtn({ type, url, onClick }: { type: string, url?: string, onClick
   const content = (
     <div
       onClick={onClick}
-      className="w-9 h-9 md:w-10 md:h-10 rounded-xl bg-white/50 dark:bg-slate-700/50 flex items-center justify-center text-slate-700 dark:text-slate-300 hover:bg-indigo-500 hover:text-white dark:hover:bg-indigo-600 dark:hover:text-white transition-all duration-300 border border-white/40 dark:border-white/10 shadow-sm"
+      className="size-8 sm:size-9 md:size-10 rounded-xl bg-white/50 dark:bg-slate-700/50 flex items-center justify-center text-slate-700 dark:text-slate-300 hover:bg-indigo-500 hover:text-white dark:hover:bg-indigo-600 dark:hover:text-white transition-all duration-300 border border-white/40 dark:border-white/10 shadow-sm"
       title={type === 'qq' ? 'QQ' : type === 'wechat' ? '微信' : type}
     >
       {getIcon()}
     </div>
   );
-  return url ? <a href={url} target="_blank" rel="noopener noreferrer">{content}</a> : content;
+  return url ? <a href={url} target="_blank" rel="noopener noreferrer">{content}</a> : <div className={onClick ? undefined : "hidden sm:block"}>{content}</div>;
 }

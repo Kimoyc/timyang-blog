@@ -34,15 +34,15 @@ export default function HomeActivity({ activities }: { activities: ActivityItem[
 
   return (
     <section aria-labelledby="home-activity-title"
-      className="rounded-3xl border border-white/40 bg-white/40 p-4 shadow-xl backdrop-blur-md dark:border-white/10 dark:bg-slate-800/50 sm:p-6">
-      <h2 id="home-activity-title" className="mb-3 flex items-center gap-2 text-base font-black text-slate-900 dark:text-white">
+      className="rounded-3xl border border-white/40 bg-white/40 p-2.5 sm:p-4 shadow-xl backdrop-blur-md dark:border-white/10 dark:bg-slate-800/50 sm:p-6">
+      <h2 id="home-activity-title" className="mb-2 sm:mb-3 flex items-center gap-2 text-base font-black text-slate-900 dark:text-white">
         <span aria-hidden="true" className="h-4 w-1 rounded-full bg-indigo-500" />
         全站动态
       </h2>
-      <div className="grid divide-y divide-slate-500/20 rounded-2xl border border-slate-500/20 md:grid-cols-3 md:divide-x md:divide-y-0">
-        <ActivityFeed title="评论" href="/comments#messages" items={commentItems} empty={commentStatus} />
-        <ActivityFeed title="说说" href="/moments" items={activities.filter(item => item.type !== 'post')} empty="暂无说说。" />
-        <ActivityFeed title="文章" href="/articles" items={activities.filter(item => item.type === 'post')} empty="暂无文章。" />
+      <div className="grid grid-cols-3 divide-x divide-slate-500/20 rounded-xl sm:rounded-2xl border border-slate-500/20">
+        <ActivityFeed compactOnMobile title="评论" href="/comments#messages" items={commentItems} empty={commentStatus} />
+        <ActivityFeed compactOnMobile title="说说" href="/moments" items={activities.filter(item => item.type !== 'post')} empty="暂无说说。" />
+        <ActivityFeed compactOnMobile title="文章" href="/articles" items={activities.filter(item => item.type === 'post')} empty="暂无文章。" />
       </div>
     </section>
   );

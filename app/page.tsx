@@ -111,13 +111,13 @@ export default async function Home({ searchParams }: HomeProps) {
       <PageTransition>
         <main className="home-sections relative z-10 mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-10">
           <section id="home-overview" aria-label="首页概览" tabIndex={-1}
-            className="flex min-h-svh flex-col justify-center gap-5 pb-6 pt-24 focus:outline-none md:gap-6 md:pt-20">
+            className="flex min-h-svh flex-col justify-center gap-2.5 pb-3 pt-4 focus:outline-none sm:gap-5 sm:pb-6 sm:pt-24 md:gap-6 md:pt-20">
             <div className="mx-auto flex w-full max-w-2xl items-center gap-3">
               <div className="min-w-0 flex-1"><SearchBar posts={allPosts} /></div>
               <ThemeToggleBlock />
             </div>
 
-            <div className="grid gap-5 md:gap-6 lg:grid-cols-[7fr_5fr]">
+            <div className="grid gap-3 sm:gap-5 md:gap-6 lg:grid-cols-[7fr_5fr]">
               <div className="flex min-w-0 flex-col">
                 <ProfileCard postCount={allPosts.length} momentCount={momentCount} photoCount={realPhotoCount} />
               </div>
