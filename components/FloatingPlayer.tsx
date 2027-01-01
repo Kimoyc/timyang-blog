@@ -22,7 +22,7 @@ export default function FloatingPlayer() {
 
   return (
       <aside aria-label="悬浮音乐播放器"
-        className="relative flex min-h-12 min-w-0 flex-1 items-center gap-0.5 rounded-full border border-white/60 bg-white/90 p-1 text-slate-900 dark:border-white/15 dark:bg-slate-900 dark:text-white sm:gap-2 md:min-h-13 md:max-w-xl"
+        className="relative flex min-h-12 min-w-0 flex-1 items-center gap-0.5 rounded-full border border-white/60 bg-white/85 p-1 text-slate-900 shadow-xl backdrop-blur-md dark:border-white/15 dark:bg-slate-900/85 dark:text-white sm:gap-2 md:min-h-13 md:max-w-xl"
       >
         <Link href="/music" prefetch={false} className="flex min-w-0 flex-1 items-center gap-2 rounded-full sm:gap-3">
           <div aria-hidden="true" className="grid size-8 shrink-0 place-items-center overflow-hidden rounded-full bg-slate-900 text-white ring-1 ring-slate-500/40 sm:size-10">
