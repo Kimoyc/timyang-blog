@@ -167,7 +167,7 @@ export default async function Post({ params }: { params: Promise<{ slug: string 
   const postData = await getPostData(resolvedParams.slug);
 
   return (
-    <div className="min-h-screen relative pb-20">
+    <div className="min-h-[calc(100dvh-var(--site-dock-height))] relative pb-20">
       <PageTransition>
         <main className="w-[95%] md:w-[90%] max-w-6xl mx-auto mt-24 md:mt-28 flex flex-col lg:flex-row gap-6 md:gap-8 relative z-10">
 
@@ -347,7 +347,7 @@ export default async function Post({ params }: { params: Promise<{ slug: string 
             <SidebarLyric />
 
             {postData.toc.length >= 2 && (
-              <div className="hidden lg:block">
+              <div className="hidden lg:block lg:min-h-0 lg:flex-1">
                 <ClientTOC toc={postData.toc} />
               </div>
             )}

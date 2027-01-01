@@ -16,7 +16,7 @@ export default async function MomentsPage() {
   const [allMoments, photos] = await Promise.all([getSiteMoments(), getWallPhotos()]);
 
   return (
-    <div className="min-h-screen relative pb-10 flex flex-col">
+    <div className="min-h-[calc(100dvh-var(--site-dock-height))] relative pb-10 flex flex-col">
       <PageTransition className="flex-1 flex flex-col">
         <MomentList
           moments={allMoments}

@@ -22,7 +22,7 @@ export default async function CommentsPage() {
   }
 
   return (
-    <div className="min-h-screen pb-16">
+    <div className="min-h-[calc(100dvh-var(--site-dock-height))] pb-16">
       <PageTransition>
         <main className="mx-auto w-full max-w-4xl px-4 pt-28 sm:px-8 md:pt-32">
           <h1 className="mb-2 text-3xl font-black tracking-widest text-slate-900 dark:text-white">动态</h1>

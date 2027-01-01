@@ -1,13 +1,14 @@
 "use client";
 
 import Link from 'next/link';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import { motion, AnimatePresence, useMotionValue, useSpring, useTransform, PanInfo } from 'framer-motion';
 import { Ellipsis } from 'lucide-react';
 import { siteConfig } from '../siteConfig';
+import MobileBackButton from './MobileBackButton';
 
-export default function Navbar() {
+export default function Navbar({ children, dock }: { children: ReactNode; dock: ReactNode }) {
   const [showNav, setShowNav] = useState(true);
   const lastScrollY = useRef(0);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -43,8 +44,10 @@ export default function Navbar() {
 
   // 控制 PC 端导航栏
   useEffect(() => {
+    const scrollport = document.getElementById('site-scrollport');
+    if (!scrollport) return;
     const handleScroll = () => {
-      const currentScrollY = window.scrollY;
+      const currentScrollY = scrollport.scrollTop;
       if (currentScrollY > lastScrollY.current && currentScrollY > 80) {
         setShowNav(false);
       } else {
@@ -52,8 +55,8 @@ export default function Navbar() {
       }
       lastScrollY.current = currentScrollY;
     };
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
+    scrollport.addEventListener('scroll', handleScroll, { passive: true });
+    return () => scrollport.removeEventListener('scroll', handleScroll);
   }, []);
 
   const navLinks = [
@@ -67,6 +70,7 @@ export default function Navbar() {
   ];
 
   const route = pathname.startsWith('/posts/') ? '/articles' : pathname.replace(/\/$/, '') || '/';
+  const inMusicHall = route === '/music' || route.startsWith('/music/');
   const activeIndex = navLinks.findIndex(link => link.href === route);
   const brand = (
     <>
@@ -109,21 +113,28 @@ export default function Navbar() {
         </div>
       </header>
 
-      <div className="md:hidden" onKeyDown={event => {
-        if (event.key === "Escape") setIsMobileMenuOpen(false);
-      }}>
-        <button
-          type="button"
-          ref={menuTrigger}
-          aria-label="打开导航菜单"
-          aria-expanded={isMobileMenuOpen}
-          onClick={() => setIsMobileMenuOpen(true)}
-          disabled={isMobileMenuOpen}
-          className="fixed right-4 bottom-11 z-[60] flex size-11 items-center justify-center rounded-full border border-white/40 bg-white/60 text-slate-700 shadow-xl backdrop-blur-xl transition-transform active:scale-90 disabled:opacity-0 dark:border-white/10 dark:bg-slate-800/60 dark:text-slate-200"
-        >
-          <Ellipsis size={24} aria-hidden="true" />
-        </button>
+      {children}
 
+      <footer aria-label="底部工具栏" className={`relative z-50 h-[var(--site-dock-height)] shrink-0 border-t border-white/35 bg-white/85 px-2.5 pb-[env(safe-area-inset-bottom)] dark:border-white/10 dark:bg-slate-950/90 sm:px-4 ${inMusicHall ? 'md:hidden' : ''}`}>
+        <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-1.5 md:justify-center">
+          <MobileBackButton />
+          {dock}
+          <button
+            type="button"
+            ref={menuTrigger}
+            aria-label="打开导航菜单"
+            aria-expanded={isMobileMenuOpen}
+            onClick={() => setIsMobileMenuOpen(true)}
+            className="grid size-10 shrink-0 place-items-center rounded-full border border-white/50 bg-white/70 text-slate-700 transition-colors hover:bg-indigo-100 dark:border-white/10 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 md:hidden"
+          >
+            <Ellipsis size={24} aria-hidden="true" />
+          </button>
+        </div>
+      </footer>
+
+      <div className="md:hidden" onKeyDown={event => {
+        if (event.key === 'Escape') setIsMobileMenuOpen(false);
+      }}>
         {/* 2. 居中展开的巨型全圆转轴 */}
         <AnimatePresence onExitComplete={() => menuTrigger.current?.focus({ preventScroll: true })}>
           {isMobileMenuOpen && (

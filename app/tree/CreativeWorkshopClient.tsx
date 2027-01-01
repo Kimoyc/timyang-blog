@@ -85,7 +85,7 @@ export default function CreativeWorkshopClient({ posts = [], chatters = [], mome
   // =========================================================
 
   return (
-    <div className="min-h-screen relative pb-32 overflow-x-hidden">
+    <div className="min-h-[calc(100dvh-var(--site-dock-height))] relative pb-32 overflow-x-hidden">
 
       <PageTransition>
         <div className="w-full max-w-7xl mx-auto mt-24 px-4 sm:px-10 relative z-10 flex flex-col items-center">

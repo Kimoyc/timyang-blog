@@ -18,6 +18,7 @@ import ThemeToggleBlock from '../components/ThemeToggleBlock';
 import ProfileCard from '../components/ProfileCard';
 import SiteDashboard from '../components/SiteDashboard';
 import { ToastProvider } from '../components/ToastProvider';
+import { SectionLink } from '../components/SectionLink';
 
 import LatestPostsList from '../components/LatestPostsList';
 import HomeActivity from '../components/HomeActivity';
@@ -112,7 +113,7 @@ export default async function Home({ searchParams }: HomeProps) {
       <PageTransition>
         <main className="home-sections relative z-10 mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-10">
           <section id="home-overview" aria-label="首页概览" tabIndex={-1}
-            className="flex min-h-svh flex-col gap-2 pb-[calc(4.75rem+env(safe-area-inset-bottom))] pt-[3.25rem] focus:outline-none sm:justify-center sm:gap-5 sm:pt-24 md:gap-6 md:pt-20">
+            className="flex min-h-[calc(100dvh-var(--site-dock-height))] flex-col gap-2 pb-2 pt-[3.25rem] focus:outline-none sm:justify-center sm:gap-5 sm:pb-6 sm:pt-24 md:gap-6 md:pt-20">
             <div className="mx-auto flex w-full max-w-2xl items-center gap-3">
               <div className="min-w-0 flex-1"><SearchBar posts={searchPosts} /></div>
               <ThemeToggleBlock />
@@ -122,28 +123,28 @@ export default async function Home({ searchParams }: HomeProps) {
 
             <HomeActivity activities={latestActivities} limit={activityPreviewLimit} />
 
-            <a href="#home-moments" className="home-section-link self-center">
+            <SectionLink href="#home-moments" className="home-section-link shrink-0 self-center">
               <ArrowDown size={16} aria-hidden="true" />
               继续浏览说说
-            </a>
+            </SectionLink>
           </section>
 
           <section id="home-moments" aria-label="说说" tabIndex={-1}
-            className="flex min-h-svh flex-col gap-5 border-t border-white/20 pb-6 pt-14 focus:outline-none md:pt-20">
+            className="flex min-h-[calc(100dvh-var(--site-dock-height))] flex-col gap-5 border-t border-white/20 pb-6 pt-14 focus:outline-none md:pt-20">
             <LatestMoments moments={allMoments} photos={wallPhotos} />
-            <a href="#home-articles" className="home-section-link self-center">
+            <SectionLink href="#home-articles" className="home-section-link shrink-0 self-center">
               <ArrowDown size={16} aria-hidden="true" />
               继续浏览文章
-            </a>
+            </SectionLink>
           </section>
 
           <section id="home-articles" aria-label="文章" tabIndex={-1}
-            className="flex min-h-svh flex-col gap-5 border-t border-white/20 pb-6 pt-14 focus:outline-none md:pt-20">
+            className="flex min-h-[calc(100dvh-var(--site-dock-height))] flex-col gap-5 border-t border-white/20 pb-6 pt-14 focus:outline-none md:pt-20">
             <LatestPostsList posts={allPosts} />
-            <a href="#home-overview" className="home-section-link self-center">
+            <SectionLink href="#home-overview" className="home-section-link shrink-0 self-center">
               <ArrowUp size={16} aria-hidden="true" />
               回到首页顶部
-            </a>
+            </SectionLink>
           </section>
 
           <div className="flex flex-col gap-6 pb-8 pt-4">

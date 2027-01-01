@@ -46,6 +46,8 @@ export default function ClientTOC({ toc, embedded = false }: { toc: TocItem[]; e
     const contentDiv = document.getElementById('article-content');
     if (!contentDiv) return;
 
+    const scrollport = document.getElementById('site-scrollport');
+    if (!scrollport) return;
     const headings = Array.from(contentDiv.querySelectorAll('h1, h2, h3'));
 
     // 🌟 强制统一正文 ID
@@ -56,27 +58,29 @@ export default function ClientTOC({ toc, embedded = false }: { toc: TocItem[]; e
     });
 
     const handleScroll = () => {
-      const scrollY = window.scrollY;
+      const scrollportTop = scrollport.getBoundingClientRect().top;
       const offset = 150;
 
       let currentActiveId = "";
 
       for (const heading of headings) {
-        const elementTop = heading.getBoundingClientRect().top + scrollY;
-        if (scrollY >= elementTop - offset) {
+        const elementTop = heading.getBoundingClientRect().top - scrollportTop;
+        if (elementTop <= offset) {
           currentActiveId = heading.id;
         } else {
           break;
         }
       }
 
-      if (currentActiveId) setActiveId(currentActiveId);
+      setActiveId(currentActiveId);
     };
 
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    setTimeout(handleScroll, 100);
-
-    return () => window.removeEventListener('scroll', handleScroll);
+    scrollport.addEventListener('scroll', handleScroll, { passive: true });
+    const frame = requestAnimationFrame(handleScroll);
+    return () => {
+      cancelAnimationFrame(frame);
+      scrollport.removeEventListener('scroll', handleScroll);
+    };
   }, [toc]);
 
   const scrollToHeading = (e: React.MouseEvent, id: string) => {
@@ -86,35 +90,10 @@ export default function ClientTOC({ toc, embedded = false }: { toc: TocItem[]; e
     const targetElement = document.getElementById(id);
     if (!targetElement) return;
 
-    const offset = 100;
-    const targetY = targetElement.getBoundingClientRect().top + window.scrollY - offset;
-    const startY = window.scrollY;
-    const distance = targetY - startY;
-    const duration = 600;
-    let startTime: number | null = null;
-
-    const easeInOutCubic = (t: number, b: number, c: number, d: number) => {
-      t /= d / 2;
-      if (t < 1) return c / 2 * t * t * t + b;
-      t -= 2;
-      return c / 2 * (t * t * t + 2) + b;
-    };
-
-    const animation = (currentTime: number) => {
-      if (startTime === null) startTime = currentTime;
-      const timeElapsed = currentTime - startTime;
-
-      const nextY = easeInOutCubic(timeElapsed, startY, distance, duration);
-      window.scrollTo(0, nextY);
-
-      if (timeElapsed < duration) {
-        requestAnimationFrame(animation);
-      } else {
-        window.scrollTo(0, targetY);
-      }
-    };
-
-    requestAnimationFrame(animation);
+    const scrollport = document.getElementById('site-scrollport');
+    if (!scrollport) return;
+    const top = targetElement.getBoundingClientRect().top - scrollport.getBoundingClientRect().top + scrollport.scrollTop - 100;
+    scrollport.scrollTo({ top, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
     setActiveId(id);
   };
 

@@ -54,7 +54,7 @@ export default async function ProjectsPage() {
   const latestBlogCommit = await fetchLatestBlogCommit();
 
   return (
-    <div className="min-h-screen relative pb-20">
+    <div className="min-h-[calc(100dvh-var(--site-dock-height))] relative pb-20">
       <PageTransition>
         <div className="mt-28">
           <ProjectsBoard latestBlogCommit={latestBlogCommit} />

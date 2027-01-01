@@ -21,13 +21,11 @@ export default function FloatingPlayer() {
   if (pathname === '/music' || pathname.startsWith('/music/')) return null;
 
   return (
-    <>
-      <div aria-hidden="true" className="h-[calc(4.75rem+env(safe-area-inset-bottom))]" />
       <aside aria-label="悬浮音乐播放器"
-        className="fixed bottom-[calc(0.75rem+env(safe-area-inset-bottom))] left-3 right-[4.25rem] z-[55] flex min-h-13 items-center gap-1 rounded-full border border-white/60 bg-white/90 p-1.5 shadow-xl dark:border-white/15 dark:bg-slate-900/95 sm:left-1/2 sm:right-auto sm:w-[min(28rem,calc(100%_-_2rem))] sm:-translate-x-1/2 sm:gap-2"
+        className="relative flex min-h-12 min-w-0 flex-1 items-center gap-0.5 rounded-full border border-white/60 bg-white/90 p-1 text-slate-900 dark:border-white/15 dark:bg-slate-900 dark:text-white sm:gap-2 md:min-h-13 md:max-w-xl"
       >
         <Link href="/music" prefetch={false} className="flex min-w-0 flex-1 items-center gap-2 rounded-full sm:gap-3">
-          <div aria-hidden="true" className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-full bg-slate-900 text-white ring-1 ring-slate-500/40 sm:size-10">
+          <div aria-hidden="true" className="grid size-8 shrink-0 place-items-center overflow-hidden rounded-full bg-slate-900 text-white ring-1 ring-slate-500/40 sm:size-10">
             {currentSong?.cover ? (
               // The existing music provider supplies the current track artwork.
               // eslint-disable-next-line @next/next/no-img-element
@@ -35,7 +33,7 @@ export default function FloatingPlayer() {
             ) : <Disc3 size={20} />}
           </div>
           <div className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-bold leading-tight text-slate-900 dark:text-white">
+            <span className="block truncate text-xs font-bold leading-tight sm:text-sm text-slate-900 dark:text-white">
               {currentSong?.title || '音乐馆'}
             </span>
             <span className="block truncate text-[11px] leading-snug text-slate-600 dark:text-slate-300">
@@ -46,11 +44,14 @@ export default function FloatingPlayer() {
 
         {currentSong && (
           <>
+            <button type="button" aria-label="上一首" onClick={prevSong} className={actionClass + ' hidden md:grid'}>
+              <SkipBack size={17} fill="currentColor" aria-hidden="true" />
+            </button>
             <button type="button" aria-label={isPlaying ? '暂停' : '播放'} onClick={togglePlay}
               className="grid size-9 shrink-0 place-items-center rounded-full border border-indigo-300 text-indigo-800 hover:bg-indigo-100 dark:border-indigo-400/60 dark:text-indigo-200 dark:hover:bg-indigo-950 sm:size-10">
               {isPlaying ? <Pause size={15} fill="currentColor" aria-hidden="true" /> : <Play size={15} fill="currentColor" aria-hidden="true" />}
             </button>
-            <button type="button" aria-label="下一首" onClick={nextSong} className={actionClass + ' hidden sm:grid'}>
+            <button type="button" aria-label="下一首" onClick={nextSong} className={actionClass + ' hidden md:grid'}>
               <SkipForward size={17} fill="currentColor" aria-hidden="true" />
             </button>
           </>
@@ -68,10 +69,10 @@ export default function FloatingPlayer() {
                 <span>{formatTime(duration)}</span>
               </div>
               <div className="mt-1 flex items-center gap-1">
-                <button type="button" aria-label="上一首" onClick={prevSong} className={actionClass}>
+                <button type="button" aria-label="上一首" onClick={prevSong} className={actionClass + ' md:hidden'}>
                   <SkipBack size={17} fill="currentColor" aria-hidden="true" />
                 </button>
-                <button type="button" aria-label="下一首" onClick={nextSong} className={actionClass + ' sm:hidden'}>
+                <button type="button" aria-label="下一首" onClick={nextSong} className={actionClass + ' md:hidden'}>
                   <SkipForward size={17} fill="currentColor" aria-hidden="true" />
                 </button>
                 <Link href="/music" prefetch={false} className="ml-auto rounded-lg px-2 py-1.5 text-xs font-semibold text-indigo-700 hover:underline dark:text-indigo-200">
@@ -86,6 +87,5 @@ export default function FloatingPlayer() {
           </Link>
         )}
       </aside>
-    </>
   );
 }

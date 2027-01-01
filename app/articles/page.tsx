@@ -82,7 +82,7 @@ export default async function ArticlesPage() {
   return (
     // 🌟 2. 在最外层用 ToastProvider 包裹整个页面
     <ToastProvider>
-      <div className="min-h-screen relative pb-32">
+      <div className="min-h-[calc(100dvh-var(--site-dock-height))] relative pb-32">
         <PageTransition>
           <TimelineClient posts={posts} tags={tagsArray} />
         </PageTransition>

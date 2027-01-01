@@ -169,7 +169,15 @@ input[type=range]::-webkit-slider-thumb {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  html:has(.home-sections > section:target) {
+  #site-scrollport:has(.home-sections > section:target) {
     scroll-behavior: smooth;
   }
+}
+
+.site-shell {
+  --site-dock-height: calc(4rem + env(safe-area-inset-bottom));
+}
+
+#site-scrollport:has(dialog[open]) {
+  overflow: hidden;
 }

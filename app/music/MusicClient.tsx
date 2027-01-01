@@ -129,7 +129,7 @@ export default function MusicClient() {
 
   if (isLoading || !currentSong) {
     return (
-      <div className="min-h-screen relative pb-32 flex flex-col">
+      <div className="min-h-[calc(100dvh-var(--site-dock-height))] md:min-h-[100dvh] relative pb-32 flex flex-col">
         <div className="flex-1 flex flex-col items-center justify-center animate-pulse gap-4">
           <Disc3 size={48} className="text-indigo-500 animate-spin" />
           <span className="font-black text-slate-500 tracking-widest text-sm">唤醒音频引擎中...</span>
@@ -141,7 +141,7 @@ export default function MusicClient() {
   const songCover = currentSong.cover || currentSong.pic || "https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17?q=80&w=1000&auto=format&fit=crop";
 
   return (
-    <div className="min-h-screen relative pb-10 flex flex-col">
+    <div className="min-h-[calc(100dvh-var(--site-dock-height))] md:min-h-[100dvh] relative pb-10 flex flex-col">
       <div className="fixed inset-0 z-0 pointer-events-none">
         <div className="absolute inset-[-10%] bg-cover bg-center transition-all duration-1000 blur-[50px] opacity-40 dark:opacity-20 saturate-150" style={{ backgroundImage: `url(${songCover})` }} />
         <div className="absolute inset-0 bg-white/40 dark:bg-black/40 backdrop-blur-sm" />
