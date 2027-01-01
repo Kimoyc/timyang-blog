@@ -3,6 +3,7 @@ import { nowArticleDate } from '../../../lib/articleDate';
 import contentFiles from '../../../workers-content.json';
 import { withArticleEdits, withPublishedArticles } from '../../../lib/articleEdits';
 import { getBindings, verifyEditorPin } from '../../../lib/momentsStore';
+import { batchDeleteTarget } from '../../../lib/engagementStore';
 
 async function mutateArticle(request: Request, action: 'publish' | 'edit' | 'delete' | 'pin') {
   if (request.headers.get('origin') !== new URL(request.url).origin) {
@@ -115,7 +116,7 @@ async function mutateArticle(request: Request, action: 'publish' | 'edit' | 'del
         return Response.json({ slug, pinned: pinned === 'true' });
       }
       if (action === 'delete') {
-        await withPublishedArticles(db, () => db.batch([
+        await withPublishedArticles(db, () => batchDeleteTarget(db, 'post', slug, [
           db.prepare('INSERT OR IGNORE INTO removed_articles (slug) VALUES (?)').bind(slug),
           db.prepare('DELETE FROM pinned_articles WHERE slug = ?').bind(slug),
         ]));

@@ -1,4 +1,5 @@
 import { editorPinPattern, getBindings, verifyEditorPin } from '../../../lib/momentsStore';
+import { batchDeleteTarget } from '../../../lib/engagementStore';
 import { legacyThumbhashes } from '../../../lib/photosStore';
 
 type PhotoRow = { id: string; caption: string; thumbhash?: string | null; createdAt?: number | null };
@@ -71,7 +72,9 @@ export async function DELETE(request: Request) {
     if (!db) return Response.json({ error: '暂时无法删除说说，请稍后重试。' }, { status: 503 });
     const rejection = await verifyEditorPin(db, request.headers.get('x-editor-pin') ?? '', editorPin);
     if (rejection) return rejection;
-    await withPhotos(db, () => db.prepare('DELETE FROM wall_photos WHERE id = ? RETURNING id').bind(id).first());
+    await withPhotos(db, () => batchDeleteTarget(db, 'photo', id, [
+      db.prepare('DELETE FROM wall_photos WHERE id = ?').bind(id),
+    ]));
     return Response.json({ id });
   } catch (error) {
     console.error('Unable to delete wall photo', error);

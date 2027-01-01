@@ -87,7 +87,8 @@ export default async function Home() {
   }
 
   const [allMoments, wallPhotos] = await Promise.all([getSiteMoments(), getWallPhotos()]);
-  const momentCount = allMoments.length;
+  // 说说时间流已合并文字说说与照片墙照片，统计时按页面实际展示的条目数计算。
+  const momentCount = allMoments.length + wallPhotos.length;
   const attachedMomentPhotos = allMoments.reduce((total, moment) => total + (Array.isArray(moment.images) ? moment.images.length : 0), 0);
   const realPhotoCount = wallPhotos.length + attachedMomentPhotos;
   const latestActivities = buildActivities(

@@ -1,4 +1,5 @@
 import { getBindings, withTables, getMomentsSnapshot, verifyEditorPin, editorPinPattern, publishedMomentId, momentImageUrl, type Moment } from '../../../lib/momentsStore';
+import { batchDeleteTarget } from '../../../lib/engagementStore';
 
 const unavailable = () => Response.json({ error: '说说服务暂不可用。' }, { status: 503 });
 
@@ -110,14 +111,14 @@ async function mutateMoment(request: Request, deleting: boolean) {
 
     if (deleting) {
       if (isPublishedId) {
-        await withTables(db, () => db.batch([
+        await withTables(db, () => batchDeleteTarget(db, 'moment', id, [
           db.prepare('DELETE FROM moment_images WHERE moment_id = ?').bind(id),
           db.prepare('DELETE FROM published_moments WHERE id = ?').bind(id),
         ]));
       } else {
-        await withTables(db, () => db.prepare(
-          'INSERT OR IGNORE INTO removed_file_moments (id) VALUES (?) RETURNING id',
-        ).bind(fileId).first());
+        await withTables(db, () => batchDeleteTarget(db, 'moment', id, [
+          db.prepare('INSERT OR IGNORE INTO removed_file_moments (id) VALUES (?)').bind(fileId),
+        ]));
       }
       return Response.json({ id });
     }

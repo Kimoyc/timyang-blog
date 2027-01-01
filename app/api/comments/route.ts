@@ -1,4 +1,6 @@
 import { getCloudflareContext } from '@opennextjs/cloudflare';
+import { cleanupOrphanedEngagement } from '../../../lib/engagementCleanup';
+import type { CleanupResult } from '../../../lib/engagementCleanup';
 
 type Statement = {
   bind(...values: (string | number)[]): Statement;
@@ -69,6 +71,24 @@ function unavailable() {
   return Response.json({ error: '评论服务暂不可用，请稍后再试。' }, { status: 503 });
 }
 
+let engagementCleanup: Promise<CleanupResult> | null = null;
+
+async function runEngagementCleanup(db: Database) {
+  try {
+    if (!engagementCleanup) {
+      engagementCleanup = cleanupOrphanedEngagement(db).finally(() => {
+        engagementCleanup = null;
+      });
+    }
+    const result = await engagementCleanup;
+    if (result.comments > 0 || result.likes > 0) {
+      console.log(`Cleaned orphaned engagement: ${result.comments} comments, ${result.likes} likes`);
+    }
+  } catch (error) {
+    console.error('Failed to clean orphaned engagement', error);
+  }
+}
+
 export async function GET(request: Request) {
   try {
     const db = await getDatabase();
@@ -76,6 +96,9 @@ export async function GET(request: Request) {
     const params = new URL(request.url).searchParams;
     const targetType = params.get('targetType')?.trim() ?? '';
     const targetId = params.get('targetId')?.trim() ?? '';
+    // Orphaned comments can only surface in the global comment board, so
+    // re-check there on every load instead of trusting a permanent marker.
+    if (!targetType || !targetId) await runEngagementCleanup(db);
     const { results } = await withCommentsTable(db, () => {
       if (targetType && targetId) {
         return db.prepare(
