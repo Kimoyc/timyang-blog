@@ -1,3 +1,4 @@
+import { ArrowDown, ArrowUp } from 'lucide-react';
 import fs from "../workers-content-fs";
 import path from 'path';
 import matter from 'gray-matter';
@@ -100,48 +101,54 @@ export default async function Home() {
 
   return (
     <ToastProvider>
-      <div className="min-h-screen relative pb-10">
-        <PageTransition>
-          {/* 🌟 调整整体容器的内边距，适应手机端更小的屏幕 */}
-          <div className="w-full max-w-6xl mx-auto mt-24 sm:mt-28 px-4 sm:px-6 lg:px-10 relative z-10">
+      <PageTransition>
+        <main className="home-screens relative z-10 mx-auto w-full max-w-6xl px-4 pb-10 sm:px-6 lg:px-10">
+          <section id="home-overview" aria-label="首页概览" tabIndex={-1}
+            className="flex min-h-svh flex-col justify-center gap-5 pb-6 pt-24 focus:outline-none md:gap-6 md:pt-20">
             <div className="mx-auto flex w-full max-w-2xl items-center gap-3">
               <div className="min-w-0 flex-1"><SearchBar posts={allPosts} /></div>
               <ThemeToggleBlock />
             </div>
 
-            <main className="flex flex-col gap-6 w-full mt-6">
-              {/* 第一行：个人信息 + 播放器 */}
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 w-full">
-                {/* 手机上占满1列，电脑上占7列 */}
-                <div className="col-span-1 lg:col-span-7 flex flex-col">
-                    <ProfileCard postCount={allPosts.length} momentCount={momentCount} photoCount={realPhotoCount}/>
-                </div>
-                {/* 手机上占满1列，电脑上占5列 */}
-                <div className="col-span-1 lg:col-span-5 flex flex-col">
-                    <CloudPlayer/>
-                </div>
+            <div className="grid gap-5 md:gap-6 lg:grid-cols-[7fr_5fr]">
+              <div className="flex min-w-0 flex-col">
+                <ProfileCard postCount={allPosts.length} momentCount={momentCount} photoCount={realPhotoCount} />
               </div>
-
-              <HomeActivity activities={latestActivities} />
-
-              <div className="grid w-full gap-6 lg:grid-cols-12">
-                <div className="min-w-0 lg:col-span-4">
-                  <LatestMoments moments={allMoments} photos={wallPhotos} />
-                </div>
-                <div className="min-w-0 lg:col-span-8">
-                  <LatestPostsList posts={allPosts} />
-                </div>
+              <div className="flex min-w-0 flex-col">
+                <CloudPlayer />
               </div>
+            </div>
 
-              {/* 每日选刊：位于首页内容矩阵下方 */}
-              <DailyBriefing />
+            <HomeActivity activities={latestActivities} />
 
-              {/* 底部数据面板 */}
-              <div className="w-full mt-4"><SiteDashboard/></div>
-            </main>
+            <a href="#home-reading" className="home-screen-link self-center">
+              <ArrowDown size={16} aria-hidden="true" />
+              下一屏 · 说说与文章
+            </a>
+          </section>
+
+          <section id="home-reading" aria-labelledby="home-reading-title" tabIndex={-1}
+            className="flex min-h-svh flex-col justify-center gap-5 border-t border-slate-400/30 py-8 focus:outline-none md:gap-6 md:pb-10 md:pt-20">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 id="home-reading-title" className="text-2xl font-black text-slate-900 drop-shadow-sm dark:text-white sm:text-3xl">说说与文章</h2>
+              <a href="#home-overview" className="home-screen-link">
+                <ArrowUp size={16} aria-hidden="true" />
+                返回首页概览
+              </a>
+            </div>
+
+            <div className="grid gap-5 md:grid-cols-2 md:gap-6">
+              <LatestMoments moments={allMoments} photos={wallPhotos} />
+              <LatestPostsList posts={allPosts} />
+            </div>
+          </section>
+
+          <div className="flex flex-col gap-6 pt-6">
+            <DailyBriefing />
+            <SiteDashboard />
           </div>
-        </PageTransition>
-      </div>
+        </main>
+      </PageTransition>
     </ToastProvider>
   );
 }
