@@ -141,19 +141,19 @@ export default function MusicClient() {
   const songCover = currentSong.cover || currentSong.pic || "https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17?q=80&w=1000&auto=format&fit=crop";
 
   return (
-    <div className="min-h-[calc(100dvh-var(--site-dock-height))] md:min-h-[100dvh] relative pb-10 flex flex-col">
+    <div className="h-[calc(100dvh-var(--site-dock-height))] md:h-auto md:min-h-[100dvh] relative pb-2 md:pb-10 flex flex-col">
       <div className="fixed inset-0 z-0 pointer-events-none">
         <div className="absolute inset-[-10%] bg-cover bg-center transition-all duration-1000 blur-[50px] opacity-40 dark:opacity-20 saturate-150" style={{ backgroundImage: `url(${songCover})` }} />
         <div className="absolute inset-0 bg-white/40 dark:bg-black/40 backdrop-blur-sm" />
       </div>
 
 
-      <PageTransition>
-        <div className="w-full max-w-7xl mx-auto mt-24 md:mt-28 px-4 sm:px-6 md:px-10 relative z-10">
-          <div className="animate-fade-in-up mb-6 md:mb-10 flex flex-col md:flex-row md:items-end md:justify-between gap-4 text-center md:text-left">
-            <div>
-              <h1 className="text-3xl md:text-5xl font-black text-slate-900 dark:text-white tracking-widest mb-1 md:mb-2 transition-colors duration-700">云端乐律</h1>
-              <p className="text-xs md:text-base text-slate-600 dark:text-slate-400 font-medium tracking-wider transition-colors duration-700">
+      <PageTransition className="flex min-h-0 flex-1 flex-col">
+        <div className="w-full max-w-7xl mx-auto mt-14 md:mt-28 px-4 sm:px-6 md:px-10 relative z-10 flex min-h-0 flex-1 flex-col">
+          <div className="animate-fade-in-up mb-3 md:mb-10 flex items-center md:items-end justify-between gap-3 md:gap-4 text-left">
+            <div className="min-w-0">
+              <h1 className="text-2xl md:text-5xl font-black text-slate-900 dark:text-white tracking-widest mb-0.5 md:mb-2 transition-colors duration-700">云端乐律</h1>
+              <p className="truncate text-[11px] md:text-base text-slate-600 dark:text-slate-400 font-medium tracking-wider transition-colors duration-700">
                 在代码的缝隙中寻找灵魂的共鸣{totalPlaylistCount > 0 ? ` · 网易云歌单共 ${totalPlaylistCount} 首` : ''}
               </p>
             </div>
@@ -162,7 +162,7 @@ export default function MusicClient() {
                 href={`https://music.163.com/playlist?id=${siteConfig.neteasePlaylist.id}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-2 self-center md:self-auto px-4 py-2 rounded-full bg-rose-500/90 hover:bg-rose-500 text-white text-xs md:text-sm font-bold shadow-md shadow-rose-500/20 transition-all hover:scale-[1.02] shrink-0"
+                className="inline-flex items-center justify-center gap-1 md:gap-2 px-3 py-1.5 md:px-4 md:py-2 rounded-full bg-rose-500/90 hover:bg-rose-500 text-white text-[11px] md:text-sm font-bold shadow-md shadow-rose-500/20 transition-all hover:scale-[1.02] shrink-0"
               >
                 <span>在网易云音乐打开</span>
                 <ExternalLink className="size-3.5" />
@@ -170,41 +170,41 @@ export default function MusicClient() {
             )}
           </div>
 
-          <div className="flex flex-col md:grid md:grid-cols-12 gap-6 md:gap-8 w-full md:items-stretch md:h-[calc(100vh-320px)] md:min-h-[600px] md:max-h-[720px]">
+          <div className="flex min-h-0 flex-1 flex-col md:grid md:flex-none md:grid-cols-12 gap-2 md:gap-8 w-full md:items-stretch md:h-[calc(100vh-320px)] md:min-h-[600px] md:max-h-[720px]">
 
             {/* ====== 左侧/顶部：播放控制台 ====== */}
-            <div className="md:col-span-5 flex flex-col bg-white/40 dark:bg-slate-800/50 backdrop-blur-md border border-white/40 dark:border-white/10 rounded-[32px] shadow-2xl p-6 md:p-10 relative overflow-hidden transition-all duration-500 shrink-0 min-h-[460px] sm:min-h-[500px] md:min-h-0">
+            <div className="md:col-span-5 flex flex-col bg-white/40 dark:bg-slate-800/50 backdrop-blur-md border border-white/40 dark:border-white/10 rounded-[28px] md:rounded-[32px] shadow-2xl p-4 sm:p-6 md:p-10 relative overflow-hidden transition-all duration-500 shrink-0 min-h-0">
 
-              <div className="flex-1 flex flex-col items-center justify-center relative z-10 w-full overflow-hidden py-4 md:py-0">
-                <div className="relative w-40 h-40 sm:w-48 sm:h-48 lg:w-64 lg:h-64 flex-shrink-0 aspect-square mb-6 md:mb-10 flex items-center justify-center">
+              <div className="flex-1 flex flex-col items-center justify-center relative z-10 w-full overflow-hidden py-1 md:py-0">
+                <div className="relative w-24 h-24 sm:w-40 sm:h-40 lg:w-64 lg:h-64 flex-shrink-0 aspect-square mb-1.5 md:mb-10 flex items-center justify-center">
                    <div className={`absolute inset-0 m-auto w-[85%] h-[85%] bg-indigo-500/25 blur-[35px] rounded-full transition-all duration-1000 z-0 ${isPlaying ? 'opacity-90 scale-105' : 'opacity-20 scale-100'}`}></div>
                    <div className="absolute inset-0 m-auto w-[90%] h-[90%] rounded-full shadow-[0_0_40px_-5px_rgba(75,152,203,0.4)] z-0"></div>
                    <motion.div className={`absolute inset-0 w-full h-full rounded-full border-[4px] md:border-[6px] border-white/80 dark:border-slate-600/80 shadow-2xl overflow-hidden transition-transform duration-700 z-10 rotating-disc ${isPlaying ? 'scale-100' : 'scale-95'}`}
                      style={{ animationPlayState: isPlaying ? 'running' : 'paused' }}>
                      <img src={songCover} alt="" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
-                     <div className="absolute inset-0 m-auto w-10 h-10 md:w-12 md:h-12 bg-white/90 dark:bg-slate-800/90 backdrop-blur-md rounded-full z-30 shadow-inner border border-slate-300 dark:border-slate-700"></div>
+                     <div className="absolute inset-0 m-auto w-7 h-7 md:w-12 md:h-12 bg-white/90 dark:bg-slate-800/90 backdrop-blur-md rounded-full z-30 shadow-inner border border-slate-300 dark:border-slate-700"></div>
                      <div className="absolute inset-0 z-20 rounded-full pointer-events-none opacity-20" style={{ background: 'conic-gradient(from 0deg, transparent, rgba(255,255,255,0.4), transparent, rgba(255,255,255,0.4), transparent)' }}></div>
                    </motion.div>
                 </div>
-                <div className="w-full text-center px-2 md:px-4 mb-2 md:mb-6">
-                  <h2 className="text-lg md:text-xl lg:text-2xl font-black text-slate-900 dark:text-white truncate drop-shadow-sm tracking-tight">{currentSong.title || currentSong.name}</h2>
-                  <h2 className="text-xs md:text-sm font-bold text-slate-500 dark:text-slate-400 truncate mt-1 md:mt-2 tracking-widest">{currentSong.artist || currentSong.author}</h2>
+                <div className="w-full text-center px-2 md:px-4 mb-1 md:mb-6">
+                  <h2 className="text-base md:text-xl lg:text-2xl font-black text-slate-900 dark:text-white truncate drop-shadow-sm tracking-tight">{currentSong.title || currentSong.name}</h2>
+                  <h2 className="text-[11px] md:text-sm font-bold text-slate-500 dark:text-slate-400 truncate mt-0.5 md:mt-2 tracking-widest">{currentSong.artist || currentSong.author}</h2>
                 </div>
               </div>
 
               <div className="w-full mt-auto relative z-20">
-                <div className="w-full flex flex-col gap-1.5 mb-6 md:mb-8 px-1 md:px-3">
+                <div className="w-full flex flex-col gap-1 mb-2 md:mb-8 px-1 md:px-3">
                   <input aria-label="播放进度" type="range" min="0" max="100" value={progress || 0} onChange={handleSeek} className="w-full h-1 md:h-1.5 rounded-full appearance-none cursor-pointer" style={{ background: `linear-gradient(to right, #4b98cb 0%, #e888a3 ${progress}%, rgba(0, 0, 0, 0.15) 0)` }} />
                   <div className="flex justify-between text-[10px] md:text-xs font-bold text-slate-500 dark:text-slate-400 tabular-nums"><span>{formatTime(currentTime)}</span><span>{formatTime(duration)}</span></div>
                 </div>
-                <div className="w-full flex items-center justify-between px-1 md:px-2 lg:px-4">
-                  <button aria-label={`切换播放模式，当前为${playMode === "single" ? "单曲循环" : playMode === "random" ? "随机播放" : "列表循环"}`} onClick={togglePlayMode} className="p-2 transition-transform hover:scale-110">{getPlayModeIcon()}</button>
-                  <div className="flex items-center gap-3 md:gap-4 lg:gap-6">
-                    <button aria-label="上一首" onClick={prevSong} className="p-2 text-slate-700 dark:text-slate-300 hover:text-indigo-500 transition-transform hover:scale-110"><SkipBack size={24} className="md:w-7 md:h-7" fill="currentColor" /></button>
-                    <button aria-label={isPlaying ? "暂停" : "播放"} onClick={togglePlay} className="w-14 h-14 md:w-16 md:h-16 lg:w-20 lg:h-20 flex items-center justify-center bg-gradient-to-br from-indigo-400 to-purple-400 text-white rounded-full hover:scale-105 shadow-xl shadow-indigo-500/35">
-                      {isPlaying ? <Pause size={28} className="md:w-8 md:h-8" fill="currentColor" /> : <Play size={28} className="md:w-8 md:h-8" fill="currentColor" />}
+                <div className="w-full flex items-center justify-between px-0.5 md:px-2 lg:px-4">
+                  <button aria-label={`切换播放模式，当前为${playMode === "single" ? "单曲循环" : playMode === "random" ? "随机播放" : "列表循环"}`} onClick={togglePlayMode} className="p-1.5 md:p-2 transition-transform hover:scale-110">{getPlayModeIcon()}</button>
+                  <div className="flex items-center gap-2 md:gap-4 lg:gap-6">
+                    <button aria-label="上一首" onClick={prevSong} className="p-1.5 md:p-2 text-slate-700 dark:text-slate-300 hover:text-indigo-500 transition-transform hover:scale-110"><SkipBack size={20} className="md:w-7 md:h-7" fill="currentColor" /></button>
+                    <button aria-label={isPlaying ? "暂停" : "播放"} onClick={togglePlay} className="w-11 h-11 md:w-16 md:h-16 lg:w-20 lg:h-20 flex items-center justify-center bg-gradient-to-br from-indigo-400 to-purple-400 text-white rounded-full hover:scale-105 shadow-xl shadow-indigo-500/35">
+                      {isPlaying ? <Pause size={22} className="md:w-8 md:h-8" fill="currentColor" /> : <Play size={22} className="md:w-8 md:h-8" fill="currentColor" />}
                     </button>
-                    <button aria-label="下一首" onClick={nextSong} className="p-2 text-slate-700 dark:text-slate-300 hover:text-indigo-500 transition-transform hover:scale-110"><SkipForward size={24} className="md:w-7 md:h-7" fill="currentColor" /></button>
+                    <button aria-label="下一首" onClick={nextSong} className="p-1.5 md:p-2 text-slate-700 dark:text-slate-300 hover:text-indigo-500 transition-transform hover:scale-110"><SkipForward size={20} className="md:w-7 md:h-7" fill="currentColor" /></button>
                   </div>
                   <div className="flex items-center" onMouseLeave={() => setShowVolumeSlider(false)}>
                     <AnimatePresence>
@@ -214,20 +214,20 @@ export default function MusicClient() {
                         </motion.div>
                       )}
                     </AnimatePresence>
-                    <button aria-label="调节音量" aria-expanded={showVolumeSlider} onClick={() => setShowVolumeSlider(!showVolumeSlider)} onDoubleClick={toggleMute} className={`p-2 rounded-full transition-all ${showVolumeSlider ? 'bg-indigo-500 text-white shadow-lg' : 'text-slate-500 hover:text-indigo-500'}`}>{isMuted || volume === 0 ? <VolumeX size={18} className="md:w-5 md:h-5"/> : <Volume2 size={18} className="md:w-5 md:h-5" />}</button>
+                    <button aria-label="调节音量" aria-expanded={showVolumeSlider} onClick={() => setShowVolumeSlider(!showVolumeSlider)} onDoubleClick={toggleMute} className={`p-1.5 md:p-2 rounded-full transition-all ${showVolumeSlider ? 'bg-indigo-500 text-white shadow-lg' : 'text-slate-500 hover:text-indigo-500'}`}>{isMuted || volume === 0 ? <VolumeX size={18} className="md:w-5 md:h-5"/> : <Volume2 size={18} className="md:w-5 md:h-5" />}</button>
                   </div>
                 </div>
               </div>
             </div>
 
             {/* ====== 右侧/底部：歌词与歌单面板 ====== */}
-            <div className="md:col-span-7 flex flex-col bg-white/40 dark:bg-slate-800/50 backdrop-blur-md border border-white/40 dark:border-white/10 rounded-[32px] shadow-2xl relative transition-colors duration-700 overflow-hidden h-[450px] md:h-auto shrink-0">
-              <div className="flex items-center justify-center gap-1 p-1 mt-4 md:mt-6 mx-auto bg-white/50 dark:bg-slate-900/50 rounded-full shadow-inner border border-white/40 w-48 md:w-64 z-20 shrink-0">
+            <div className="md:col-span-7 flex min-h-0 flex-1 flex-col bg-white/40 dark:bg-slate-800/50 backdrop-blur-md border border-white/40 dark:border-white/10 rounded-[28px] md:rounded-[32px] shadow-2xl relative transition-colors duration-700 overflow-hidden">
+              <div className="flex items-center justify-center gap-1 p-1 mt-2 md:mt-6 mx-auto bg-white/50 dark:bg-slate-900/50 rounded-full shadow-inner border border-white/40 w-44 md:w-64 z-20 shrink-0">
                 <button onClick={() => setActiveTab('lyrics')} className={`flex-1 py-1.5 md:py-2 rounded-full font-black text-xs md:text-[13px] transition-all ${activeTab === 'lyrics' ? 'bg-indigo-500 text-white shadow-md' : 'text-slate-500'}`}>歌词</button>
                 <button onClick={() => setActiveTab('playlist')} className={`flex-1 py-1.5 md:py-2 rounded-full font-black text-xs md:text-[13px] transition-all ${activeTab === 'playlist' ? 'bg-indigo-500 text-white shadow-md' : 'text-slate-500'}`}>歌单</button>
               </div>
 
-              <div className="flex-1 relative mt-2 flex flex-col overflow-hidden">
+              <div className="flex-1 relative mt-1 md:mt-2 flex flex-col overflow-hidden">
                 {activeTab === 'lyrics' && (
                   <div className="absolute inset-0 flex flex-col h-full animate-in fade-in duration-300">
                     <div className="absolute top-0 left-0 right-0 h-32 md:h-40 bg-gradient-to-b from-white/40 dark:from-slate-800/60 to-transparent z-10 pointer-events-none" />
