@@ -3,44 +3,42 @@
 import Link from 'next/link';
 import { useState, useEffect, useRef, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
-import { motion, AnimatePresence, useMotionValue, useSpring, useTransform, PanInfo } from 'framer-motion';
-import { Ellipsis } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import {
+  Ellipsis,
+  X,
+  Home,
+  MessageCircle,
+  Sparkles,
+  BookOpen,
+  FolderGit2,
+  Music,
+  User,
+} from 'lucide-react';
 import { siteConfig } from '../siteConfig';
 import MobileBackButton from './MobileBackButton';
+
+const NAV_LINKS = [
+  { name: '首页', href: '/', icon: Home },
+  { name: '动态', href: '/comments', icon: MessageCircle },
+  { name: '说说', href: '/moments', icon: Sparkles },
+  { name: '文章', href: '/articles', icon: BookOpen },
+  { name: '项目', href: '/projects', icon: FolderGit2 },
+  { name: '音乐', href: '/music', icon: Music },
+  { name: '关于', href: '/about', icon: User },
+];
 
 export default function Navbar({ children, dock }: { children: ReactNode; dock: ReactNode }) {
   const [showNav, setShowNav] = useState(true);
   const lastScrollY = useRef(0);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const pathname = usePathname();
-
-  // --- 🌟 物理引擎：菜单转动逻辑 ---
   const menuTrigger = useRef<HTMLButtonElement>(null);
-  const wheelRef = useRef<HTMLDivElement>(null);
-  const rawRotation = useMotionValue(0);
-  const smoothRotation = useSpring(rawRotation, { stiffness: 200, damping: 25 });
-  const inverseRotation = useTransform(smoothRotation, (r) => -r);
 
-  const handlePan = (event: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
-    if (!wheelRef.current) return;
-    const rect = wheelRef.current.getBoundingClientRect();
-    const centerX = rect.left + rect.width / 2;
-    const centerY = rect.top + rect.height / 2;
-    const currX = info.point.x;
-    const currY = info.point.y;
-    const prevX = currX - info.delta.x;
-    const prevY = currY - info.delta.y;
-    const prevAngle = Math.atan2(prevY - centerY, prevX - centerX);
-    const currAngle = Math.atan2(currY - centerY, currX - centerX);
-    let deltaAngle = (currAngle - prevAngle) * (180 / Math.PI);
-    if (deltaAngle > 180) deltaAngle -= 360;
-    if (deltaAngle < -180) deltaAngle += 360;
-    rawRotation.set(rawRotation.get() + deltaAngle);
-  };
-
+  // 路由切换时自动收起移动端菜单
   useEffect(() => {
-    if (isMobileMenuOpen) rawRotation.set(0);
-  }, [isMobileMenuOpen, rawRotation]);
+    setIsMobileMenuOpen(false);
+  }, [pathname]);
 
   // 控制 PC 端导航栏
   useEffect(() => {
@@ -59,19 +57,9 @@ export default function Navbar({ children, dock }: { children: ReactNode; dock: 
     return () => scrollport.removeEventListener('scroll', handleScroll);
   }, []);
 
-  const navLinks = [
-    { name: '首页', href: '/' },
-    { name: '动态', href: '/comments' },
-    { name: '说说', href: '/moments' },
-    { name: '文章', href: '/articles' },
-    { name: '项目', href: '/projects' },
-    { name: '音乐', href: '/music' },
-    { name: '关于', href: '/about' },
-  ];
-
   const route = pathname.startsWith('/posts/') ? '/articles' : pathname.replace(/\/$/, '') || '/';
   const inMusicHall = route === '/music' || route.startsWith('/music/');
-  const activeIndex = navLinks.findIndex(link => link.href === route);
+  const activeIndex = NAV_LINKS.findIndex(link => link.href === route);
   const brand = (
     <>
       {siteConfig.navTitle || siteConfig.authorName}
@@ -95,8 +83,7 @@ export default function Navbar({ children, dock }: { children: ReactNode; dock: 
             {brand}
           </Link>
           <nav aria-label="主导航" className="relative grid grid-cols-7 w-[26.25rem] text-center text-sm font-bold">
-            {/* PC端依然使用全量的 navLinks */}
-            {navLinks.map((link) => {
+            {NAV_LINKS.map((link) => {
               const isActive = route === link.href;
               return (
                 <Link key={link.href} href={link.href} aria-current={isActive ? "page" : undefined} className={`relative py-2 transition-colors ${isActive ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-700 dark:text-slate-200 hover:text-indigo-600'}`}>
@@ -122,95 +109,98 @@ export default function Navbar({ children, dock }: { children: ReactNode; dock: 
           <button
             type="button"
             ref={menuTrigger}
-            aria-label="打开导航菜单"
+            aria-label={isMobileMenuOpen ? "关闭导航菜单" : "打开导航菜单"}
             aria-expanded={isMobileMenuOpen}
-            onClick={() => setIsMobileMenuOpen(true)}
-            className="grid size-10 shrink-0 place-items-center rounded-full border border-white/50 bg-white/75 text-slate-700 shadow-md backdrop-blur-md transition-colors hover:bg-indigo-100 dark:border-white/10 dark:bg-slate-800/85 dark:text-slate-200 dark:hover:bg-slate-700 md:hidden"
+            aria-controls="mobile-nav-popup"
+            onClick={() => setIsMobileMenuOpen((prev) => !prev)}
+            className={`grid size-10 shrink-0 touch-manipulation place-items-center rounded-full border shadow-md backdrop-blur-md transition-all duration-300 active:scale-90 md:hidden ${
+              isMobileMenuOpen
+                ? 'border-white/60 bg-gradient-to-br from-indigo-400 to-purple-400 text-white shadow-indigo-500/30'
+                : 'border-white/50 bg-white/75 text-slate-700 hover:bg-indigo-100 dark:border-white/10 dark:bg-slate-800/85 dark:text-slate-200 dark:hover:bg-slate-700'
+            }`}
           >
-            <Ellipsis size={24} aria-hidden="true" />
+            <motion.span
+              animate={{ rotate: isMobileMenuOpen ? 90 : 0 }}
+              transition={{ type: 'spring', stiffness: 380, damping: 24 }}
+              className="grid place-items-center"
+            >
+              {isMobileMenuOpen ? (
+                <X size={20} aria-hidden="true" />
+              ) : (
+                <Ellipsis size={22} aria-hidden="true" />
+              )}
+            </motion.span>
           </button>
         </div>
       </footer>
 
-      <div className="md:hidden" onKeyDown={event => {
-        if (event.key === 'Escape') setIsMobileMenuOpen(false);
-      }}>
-        {/* 2. 居中展开的巨型全圆转轴 */}
-        <AnimatePresence onExitComplete={() => menuTrigger.current?.focus({ preventScroll: true })}>
+      {/* 移动端右下角三点向上展开的可选择列表 */}
+      <div
+        className="md:hidden"
+        onKeyDown={event => {
+          if (event.key === 'Escape') {
+            setIsMobileMenuOpen(false);
+            menuTrigger.current?.focus({ preventScroll: true });
+          }
+        }}
+      >
+        <AnimatePresence>
           {isMobileMenuOpen && (
             <>
               <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
+                transition={{ duration: 0.18 }}
                 onClick={() => setIsMobileMenuOpen(false)}
-                className="fixed inset-0 bg-slate-900/60 backdrop-blur-md z-[65]"
+                className="fixed inset-0 z-[65] bg-slate-900/20 backdrop-blur-[2px]"
               />
 
-              <motion.div
-                initial={{ scale: 0.5, opacity: 0, rotate: -90 }}
-                animate={{ scale: 1, opacity: 1, rotate: 0 }}
-                exit={{ scale: 0.5, opacity: 0, rotate: 90 }}
-                transition={{ type: 'spring', damping: 20, stiffness: 150 }}
-                className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[320px] h-[320px] z-[70] pointer-events-none"
+              <motion.nav
+                id="mobile-nav-popup"
+                role="menu"
+                aria-label="主导航"
+                initial={{ opacity: 0, scale: 0.86, y: 12 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.88, y: 10 }}
+                transition={{ type: 'spring', stiffness: 420, damping: 30 }}
+                className="fixed right-3 bottom-[calc(var(--site-dock-height)+0.5rem+env(safe-area-inset-bottom))] z-[70] w-44 origin-bottom-right overflow-hidden rounded-2xl border border-white/60 bg-white/85 p-1.5 shadow-2xl shadow-slate-900/15 backdrop-blur-xl dark:border-white/10 dark:bg-slate-900/90 dark:shadow-black/40 sm:right-4"
               >
-                <motion.div
-                  ref={wheelRef}
-                  role="dialog"
-                  aria-label="主导航"
-                  aria-modal="true"
-                  onKeyDown={event => {
-                    if (event.key !== 'Tab') return;
-                    const controls = event.currentTarget.querySelectorAll<HTMLElement>('button, a');
-                    const first = controls[0];
-                    const last = controls[controls.length - 1];
-                    if (event.target === (event.shiftKey ? first : last)) {
-                      event.preventDefault();
-                      (event.shiftKey ? last : first).focus();
-                    }
-                  }}
-                  style={{ rotate: smoothRotation }}
-                  onPan={handlePan}
-                  className="w-full h-full rounded-full border border-white/30 dark:border-slate-500/50 bg-white/40 dark:bg-slate-800/50 backdrop-blur-3xl shadow-[0_0_50px_rgba(0,0,0,0.3)] pointer-events-auto relative cursor-grab active:cursor-grabbing"
-                >
-                  <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-20 h-20 rounded-full bg-slate-100 dark:bg-slate-700 border-4 border-slate-300 dark:border-slate-500 flex items-center justify-center shadow-inner z-10">
-                    <button autoFocus aria-label="关闭导航菜单" onClick={() => setIsMobileMenuOpen(false)} className="w-12 h-12 rounded-full bg-indigo-500 flex items-center justify-center text-white font-black shadow-lg hover:bg-red-500 hover:rotate-90 transition-all duration-300 active:scale-95">
-                      ✕
-                    </button>
-                  </div>
-
-                  {navLinks.map((link, index) => {
+                <div className="flex flex-col gap-0.5">
+                  {NAV_LINKS.map((link, index) => {
                     const isActive = route === link.href;
-                    // 🌟 角度计算也会基于过滤后的长度，保证图标自动均匀排布！
-                    const angle = index * (360 / navLinks.length);
+                    const Icon = link.icon;
 
                     return (
-                      <div
+                      <motion.div
                         key={link.href}
-                        className="absolute top-1/2 left-1/2 w-14 h-14 -ml-7 -mt-7 flex items-center justify-center"
-                        style={{
-                          transform: `rotate(${angle}deg) translateY(-115px) rotate(${-angle}deg)`
+                        initial={{ opacity: 0, x: 8 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{
+                          delay: index * 0.025,
+                          duration: 0.2,
+                          ease: 'easeOut',
                         }}
                       >
-                        <motion.div style={{ rotate: inverseRotation }} className="w-full h-full">
-                          <Link
-                            href={link.href}
-                            aria-current={isActive ? "page" : undefined}
-                            onClick={() => setIsMobileMenuOpen(false)}
-                            className={`flex items-center justify-center w-full h-full rounded-full transition-all duration-300 ${
-                              isActive 
-                                ? 'bg-gradient-to-br from-indigo-400 to-purple-400 text-white shadow-[0_0_15px_rgba(75,152,203,0.65)] scale-110' 
-                                : 'bg-white/90 dark:bg-slate-800 text-slate-800 dark:text-slate-200 shadow-md hover:scale-110 border border-white/50 dark:border-slate-600'
-                            }`}
-                          >
-                            <span className="text-[11px] font-black">{link.name}</span>
-                          </Link>
-                        </motion.div>
-                      </div>
+                        <Link
+                          href={link.href}
+                          role="menuitem"
+                          aria-current={isActive ? 'page' : undefined}
+                          onClick={() => setIsMobileMenuOpen(false)}
+                          className={`flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-bold transition-all active:scale-[0.98] ${
+                            isActive
+                              ? 'bg-gradient-to-r from-indigo-400 to-purple-400 text-white shadow-sm shadow-indigo-500/25'
+                              : 'text-slate-700 hover:bg-indigo-500/10 dark:text-slate-200 dark:hover:bg-white/10'
+                          }`}
+                        >
+                          <Icon size={16} strokeWidth={2} aria-hidden="true" className="shrink-0 opacity-90" />
+                          <span>{link.name}</span>
+                        </Link>
+                      </motion.div>
                     );
                   })}
-                </motion.div>
-              </motion.div>
+                </div>
+              </motion.nav>
             </>
           )}
         </AnimatePresence>
