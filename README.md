@@ -45,7 +45,7 @@ npx wrangler dev
 
 ## 生产部署
 
-GitHub 的 `main` 由 Cloudflare Workers Builds 监听。当前 Worker 为 `xinghuisamablogs-666666`，使用以下命令：
+GitHub 的 `main` 由 Cloudflare Workers Builds 监听。当前 Worker 为 `kimoycblogs`，使用以下命令：
 
 ```bash
 node workers-content.mjs
