@@ -124,8 +124,8 @@ export default async function Home({ searchParams }: HomeProps) {
             <HomeActivity activities={latestActivities} limit={activityPreviewLimit} />
 
             <SectionLink href="#home-moments" className="home-section-link shrink-0 self-center">
-              <ArrowDown size={16} aria-hidden="true" />
-              继续浏览说说
+              <ArrowDown size={13} strokeWidth={1.75} aria-hidden="true" />
+              说说
             </SectionLink>
           </section>
 
@@ -133,8 +133,8 @@ export default async function Home({ searchParams }: HomeProps) {
             className="flex min-h-[calc(100dvh-var(--site-dock-height))] flex-col gap-5 border-t border-white/20 pb-6 pt-14 focus:outline-none md:pt-20">
             <LatestMoments moments={allMoments} photos={wallPhotos} />
             <SectionLink href="#home-articles" className="home-section-link shrink-0 self-center">
-              <ArrowDown size={16} aria-hidden="true" />
-              继续浏览文章
+              <ArrowDown size={13} strokeWidth={1.75} aria-hidden="true" />
+              文章
             </SectionLink>
           </section>
 
@@ -142,8 +142,8 @@ export default async function Home({ searchParams }: HomeProps) {
             className="flex min-h-[calc(100dvh-var(--site-dock-height))] flex-col gap-5 border-t border-white/20 pb-6 pt-14 focus:outline-none md:pt-20">
             <LatestPostsList posts={allPosts} />
             <SectionLink href="#home-overview" className="home-section-link shrink-0 self-center">
-              <ArrowUp size={16} aria-hidden="true" />
-              回到首页顶部
+              <ArrowUp size={13} strokeWidth={1.75} aria-hidden="true" />
+              顶部
             </SectionLink>
           </section>
 
