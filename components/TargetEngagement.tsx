@@ -149,7 +149,7 @@ export default function TargetEngagement({
           onClick={toggleLike}
           disabled={liking || loading}
           aria-pressed={liked}
-          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold transition-all disabled:opacity-50 ${
+          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-2 md:py-1.5 text-xs font-bold transition-all disabled:opacity-50 ${
             liked
               ? 'border-rose-500 bg-rose-500 text-white shadow-sm'
               : 'border-white/50 bg-white/55 text-slate-600 hover:text-rose-600 dark:border-white/10 dark:bg-slate-900/45 dark:text-slate-300 dark:hover:text-rose-300'
@@ -163,7 +163,7 @@ export default function TargetEngagement({
           type="button"
           onClick={() => setOpen(!open)}
           aria-expanded={open}
-          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold transition-all ${
+          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-2 md:py-1.5 text-xs font-bold transition-all ${
             open
               ? 'border-indigo-500 bg-indigo-500 text-white shadow-sm'
               : 'border-white/50 bg-white/55 text-slate-600 hover:text-indigo-600 dark:border-white/10 dark:bg-slate-900/45 dark:text-slate-300 dark:hover:text-indigo-300'
@@ -224,7 +224,7 @@ export default function TargetEngagement({
               <button
                 type="submit"
                 disabled={!available || sending || !name.trim() || !body.trim()}
-                className="inline-flex items-center gap-1.5 rounded-full bg-indigo-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-indigo-700 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-full bg-indigo-600 px-3.5 py-2 md:py-1.5 text-xs font-bold text-white hover:bg-indigo-700 disabled:opacity-50"
               >
                 <Send size={12} />
                 {sending ? '发布中…' : '发布评论'}

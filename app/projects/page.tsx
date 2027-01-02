@@ -56,7 +56,7 @@ export default async function ProjectsPage() {
   return (
     <div className="min-h-[calc(100dvh-var(--site-dock-height))] relative pb-20">
       <PageTransition>
-        <div className="mt-28">
+        <div className="mt-14 md:mt-28">
           <ProjectsBoard latestBlogCommit={latestBlogCommit} />
         </div>
       </PageTransition>

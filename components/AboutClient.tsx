@@ -4,7 +4,7 @@ import { useMemo, useRef, useLayoutEffect } from 'react';
 import { Activity } from 'lucide-react';
 import { siteConfig } from '../siteConfig';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 
 type ActivityRecord = {
   id: string;
@@ -23,15 +23,14 @@ export default function AboutClient({
   coverImage: string,
   activities: ActivityRecord[]
 }) {
+  const router = useRouter();
   const activeTab = useSearchParams().get('tab') === 'activity' ? 'activity' : 'intro';
   const heatmapScrollRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
 
   function handleTabChange(tab: string) {
     if (tab === activeTab) return;
-    const url = new URL(window.location.href);
-    url.searchParams.set('tab', tab);
-    window.history.pushState(null, '', url);
+    router.push(`/about?tab=${tab}`, { scroll: false });
   }
 
   // Keep the wrapper mounted so rapid switches transition from the current height.
@@ -119,44 +118,44 @@ export default function AboutClient({
   };
 
   return (
-    <div className="bg-white/60 dark:bg-slate-800/50 backdrop-blur-xl rounded-[40px] shadow-2xl border border-white/40 dark:border-white/10 overflow-hidden transition-colors duration-700 relative">
+    <div className="bg-white/60 dark:bg-slate-800/50 backdrop-blur-xl rounded-3xl md:rounded-[40px] shadow-2xl border border-white/40 dark:border-white/10 overflow-hidden transition-colors duration-700 relative">
 
-      <div className="w-full h-40 sm:h-48 md:h-64 relative bg-slate-200 dark:bg-slate-700 overflow-hidden group">
+      <div className="w-full h-32 sm:h-48 md:h-64 relative bg-slate-200 dark:bg-slate-700 overflow-hidden group">
         <img src={coverImage} alt="" className="w-full h-full object-cover opacity-90 transition-transform duration-1000 group-hover:scale-105" style={{ objectPosition: '65% 35%' }} />
         <div className="absolute inset-0 bg-gradient-to-t from-slate-900/60 to-transparent"></div>
       </div>
 
-      <div className="px-5 sm:px-8 md:px-16 pb-10 md:pb-16 relative">
-        <div className="mx-auto md:mx-0 w-24 h-24 md:w-32 md:h-32 rounded-full border-4 border-white dark:border-slate-800 shadow-2xl overflow-hidden -mt-12 md:-mt-16 relative z-20 bg-white">
+      <div className="px-4 sm:px-8 md:px-16 pb-8 md:pb-16 relative">
+        <div className="mx-auto md:mx-0 w-20 h-20 md:w-32 md:h-32 rounded-full border-4 border-white dark:border-slate-800 shadow-2xl overflow-hidden -mt-10 md:-mt-16 relative z-20 bg-white">
           <img src={siteConfig.avatarUrl} alt={siteConfig.authorName} className="w-full h-full object-cover" />
         </div>
 
         {/* 🌟 核心修复区：手机端排版优雅适配 */}
-        <div className="mt-4 md:mt-6 mb-6 md:mb-8 relative flex flex-col md:flex-row md:items-center justify-between gap-5 md:gap-4">
+        <div className="mt-3 md:mt-6 mb-4 md:mb-8 relative flex flex-col md:flex-row md:items-center justify-between gap-3 md:gap-4">
           <div className="text-center md:text-left">
-            <h1 className="text-3xl md:text-5xl font-black text-slate-900 dark:text-white tracking-tight mb-1 md:mb-3 transition-colors duration-700">关于我</h1>
-            <p className="text-sm md:text-lg text-indigo-600 dark:text-indigo-400 font-bold tracking-widest uppercase transition-colors duration-700">Hello World, I&apos;m {siteConfig.authorName}</p>
+            <h1 className="text-2xl md:text-5xl font-black text-slate-900 dark:text-white tracking-tight mb-0.5 md:mb-3 transition-colors duration-700">关于我</h1>
+            <p className="text-[11px] sm:text-xs md:text-lg text-indigo-600 dark:text-indigo-400 font-bold tracking-widest uppercase transition-colors duration-700">Hello World, I&apos;m {siteConfig.authorName}</p>
           </div>
 
           <div role="group" aria-label="关于我栏目" className="flex items-center w-full md:w-auto gap-1 bg-white/50 dark:bg-slate-900/50 p-1 md:p-1.5 rounded-xl md:rounded-2xl shadow-inner border border-white/40 dark:border-white/5">
             <button
               aria-pressed={activeTab === 'intro'} aria-controls="about-panel"
               onClick={() => handleTabChange('intro')}
-              className={`flex-1 md:flex-none px-4 md:px-6 py-2 md:py-2 rounded-lg md:rounded-xl text-xs md:text-sm font-black transition-all duration-300 ${activeTab === 'intro' ? 'bg-indigo-700 text-white shadow-md' : 'text-slate-700 dark:text-slate-100 hover:text-indigo-700'}`}
+              className={`flex-1 md:flex-none px-4 md:px-6 py-2 min-h-9 md:min-h-0 md:py-2 rounded-lg md:rounded-xl text-xs md:text-sm font-black transition-all duration-300 ${activeTab === 'intro' ? 'bg-indigo-700 text-white shadow-md' : 'text-slate-700 dark:text-slate-100 hover:text-indigo-700'}`}
             >
               自我介绍
             </button>
             <button
               aria-pressed={activeTab === 'activity'} aria-controls="about-panel"
               onClick={() => handleTabChange('activity')}
-              className={`flex-1 md:flex-none px-4 md:px-6 py-2 md:py-2 rounded-lg md:rounded-xl text-xs md:text-sm font-black transition-all duration-300 ${activeTab === 'activity' ? 'bg-indigo-700 text-white shadow-md' : 'text-slate-700 dark:text-slate-100 hover:text-indigo-700'}`}
+              className={`flex-1 md:flex-none px-4 md:px-6 py-2 min-h-9 md:min-h-0 md:py-2 rounded-lg md:rounded-xl text-xs md:text-sm font-black transition-all duration-300 ${activeTab === 'activity' ? 'bg-indigo-700 text-white shadow-md' : 'text-slate-700 dark:text-slate-100 hover:text-indigo-700'}`}
             >
               研究动态
             </button>
           </div>
         </div>
 
-        <div className="w-full h-px bg-slate-300/50 dark:bg-slate-700 mb-6 md:mb-8"></div>
+        <div className="w-full h-px bg-slate-300/50 dark:bg-slate-700 mb-4 md:mb-8"></div>
 
         <div id="about-panel" ref={panelRef} className="overflow-clip [overflow-anchor:none] transition-[height] duration-350 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none">
           {activeTab === 'intro' && (
@@ -217,8 +216,8 @@ export default function AboutClient({
           {activeTab === 'activity' && (
             <div data-about-content className="flow-root">
 
-              <div className="mb-12 p-5 md:p-8 bg-slate-50/50 dark:bg-slate-900/30 rounded-3xl border border-slate-200/50 dark:border-white/5 shadow-inner">
-                <h2 className="text-lg font-black text-slate-800 dark:text-white mb-6 flex items-center gap-2">
+              <div className="mb-6 md:mb-12 p-3.5 md:p-8 bg-slate-50/50 dark:bg-slate-900/30 rounded-2xl md:rounded-3xl border border-slate-200/50 dark:border-white/5 shadow-inner">
+                <h2 className="text-base md:text-lg font-black text-slate-800 dark:text-white mb-4 md:mb-6 flex items-center gap-2">
                   <Activity size={20} className="text-green-500" />
                   近一年共更新 {Object.values(activityMap).reduce((total, count) => total + count, 0)} 次
                 </h2>
@@ -290,7 +289,7 @@ export default function AboutClient({
                 </div>
               </div>
 
-              <div className="relative pl-6 md:pl-8 border-l-2 border-indigo-500/20 dark:border-indigo-400/20 space-y-6 md:space-y-8">
+              <div className="relative pl-5 md:pl-8 border-l-2 border-indigo-500/20 dark:border-indigo-400/20 space-y-4 md:space-y-8">
                 {activities.map((act, index) => {
                   const isMoment = act.type === '说说';
                   const targetUrl = isMoment ? '/moments' : act.url;
@@ -301,7 +300,7 @@ export default function AboutClient({
 
                       <Link
                         href={targetUrl}
-                        className="flex flex-col md:flex-row md:items-center gap-3 bg-white/60 dark:bg-slate-800/60 backdrop-blur-md p-4 rounded-2xl border border-white/50 dark:border-white/5 shadow-sm hover:shadow-lg transition-all group-hover:-translate-y-1 cursor-pointer block relative overflow-hidden"
+                        className="flex flex-col md:flex-row md:items-center gap-3 bg-white/60 dark:bg-slate-800/60 backdrop-blur-md p-3 md:p-4 rounded-2xl border border-white/50 dark:border-white/5 shadow-sm hover:shadow-lg transition-all group-hover:-translate-y-1 cursor-pointer block relative overflow-hidden"
                       >
                         <div className="flex items-center gap-3 w-full md:w-auto">
                           <img src={siteConfig.avatarUrl} alt="" className="w-8 h-8 md:w-10 md:h-10 rounded-full border-2 border-white dark:border-slate-700 shadow-sm shrink-0" />

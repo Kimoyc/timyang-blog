@@ -104,9 +104,9 @@ export default async function AboutPage() {
   });
 
   return (
-    <div className="min-h-[calc(100dvh-var(--site-dock-height))] relative pb-20">
+    <div className="min-h-[calc(100dvh-var(--site-dock-height))] relative pb-6 md:pb-20">
       <PageTransition>
-        <main className="w-[95%] md:w-[90%] max-w-4xl mx-auto mt-24 md:mt-28 relative z-10">
+        <main className="w-full px-3 sm:px-4 md:w-[90%] md:px-0 max-w-4xl mx-auto mt-14 md:mt-28 relative z-10">
 
           {/* 🌟 注入 About 页面专用的高颜值 Prose 全局样式 */}
           <style dangerouslySetInnerHTML={{ __html: `

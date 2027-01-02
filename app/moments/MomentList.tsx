@@ -231,7 +231,7 @@ export default function MomentList({ moments, photos = [], authorName, avatarUrl
           disabled={sending}
           aria-expanded={deletingId === id}
           onClick={() => { setDeletingId(deletingId === id ? null : id); setDeleteError(''); }}
-          className="rounded-lg px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-500/10 disabled:opacity-50 dark:text-rose-300"
+          className="rounded-lg px-3 py-2 md:py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-500/10 disabled:opacity-50 dark:text-rose-300"
         >
           {deletingId === id ? '取消删除' : '删除说说'}
         </button>
@@ -260,9 +260,9 @@ export default function MomentList({ moments, photos = [], authorName, avatarUrl
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.9 }}
       transition={{ duration: 0.4, type: 'spring', stiffness: 100 }}
-      className="flex flex-col bg-white/60 dark:bg-slate-800/50 backdrop-blur-xl rounded-3xl md:rounded-[40px] shadow-lg md:shadow-xl border border-white/40 dark:border-white/10 p-5 md:p-10 transition-shadow hover:shadow-2xl overflow-hidden relative group w-full scroll-mt-28"
+      className="flex flex-col bg-white/60 dark:bg-slate-800/50 backdrop-blur-xl rounded-2xl md:rounded-[40px] shadow-lg md:shadow-xl border border-white/40 dark:border-white/10 p-4 md:p-10 transition-shadow hover:shadow-2xl overflow-hidden relative group w-full scroll-mt-28"
     >
-      <div className="flex items-center gap-3 md:gap-4 mb-4 md:mb-8 pb-4 md:pb-6 border-b border-slate-200/50 dark:border-slate-700/50 relative">
+      <div className="flex items-center gap-3 md:gap-4 mb-3 md:mb-8 pb-3 md:pb-6 border-b border-slate-200/50 dark:border-slate-700/50 relative">
         <div className="w-10 h-10 md:w-14 md:h-14 shrink-0 rounded-xl md:rounded-2xl overflow-hidden shadow-sm md:shadow-md border-2 border-white dark:border-slate-700">
           <img src={avatarUrl} alt="avatar" className="w-full h-full object-cover" />
         </div>
@@ -290,19 +290,19 @@ export default function MomentList({ moments, photos = [], authorName, avatarUrl
   );
 
   return (
-    <div className="w-[95%] md:w-[90%] max-w-6xl mx-auto py-6 md:py-10 mt-24 md:mt-28 relative z-10 flex-1 flex flex-col min-h-[85vh]">
+    <div className="w-full px-4 sm:px-6 md:w-[90%] md:px-0 max-w-6xl mx-auto py-2 md:py-10 mt-14 md:mt-28 relative z-10 flex-1 flex flex-col md:min-h-[85vh]">
 
-      <div className="mb-8 md:mb-14 text-center relative">
-        <motion.h1 initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} className="text-3xl md:text-5xl font-black text-slate-900 dark:text-white mb-2 md:mb-4 tracking-tighter">生活动态</motion.h1>
-        <p className="text-xs md:text-sm text-slate-500 dark:text-slate-400 font-medium italic opacity-80 flex items-center justify-center gap-1.5 md:gap-2">
+      <div className="mb-4 md:mb-14 text-center relative">
+        <motion.h1 initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} className="text-2xl md:text-5xl font-black text-slate-900 dark:text-white mb-1 md:mb-4 tracking-tighter">生活动态</motion.h1>
+        <p className="text-[11px] md:text-sm text-slate-500 dark:text-slate-400 font-medium italic opacity-80 flex items-center justify-center gap-1.5 md:gap-2">
           <Sparkles size={12} className="md:w-3.5 md:h-3.5 text-indigo-500" /> 用文字和照片记录生活
         </p>
       </div>
 
-      <div className="mb-10 md:mb-16 flex flex-col items-center gap-5 md:gap-8">
+      <div className="mb-5 md:mb-16 flex flex-col items-center gap-3 md:gap-8">
         <button
           type="button"
-          className="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white shadow-lg hover:bg-indigo-700"
+          className="rounded-xl bg-indigo-600 px-4 py-2 md:py-2.5 min-h-9 text-xs sm:text-sm font-bold text-white shadow-lg hover:bg-indigo-700"
           aria-expanded={editing}
           aria-controls="moment-editor"
           disabled={sending}
@@ -314,7 +314,7 @@ export default function MomentList({ moments, photos = [], authorName, avatarUrl
           id="moment-editor"
           hidden={!editing}
           onSubmit={publishMoment}
-          className="w-full max-w-lg rounded-2xl border border-white/50 bg-white/75 p-5 text-sm text-slate-800 shadow-lg backdrop-blur-xl dark:border-white/10 dark:bg-slate-800/70 dark:text-slate-100"
+          className="w-full max-w-lg rounded-2xl border border-white/50 bg-white/75 p-4 md:p-5 text-sm text-slate-800 shadow-lg backdrop-blur-xl dark:border-white/10 dark:bg-slate-800/70 dark:text-slate-100"
         >
           <div className="flex items-center justify-between gap-3">
             <label className="font-semibold" htmlFor="moment-content">正文</label>
@@ -353,14 +353,14 @@ export default function MomentList({ moments, photos = [], authorName, avatarUrl
         {publishStatus && <p role="status" className="rounded-xl bg-white/75 px-4 py-2 text-sm text-slate-700 dark:bg-slate-800/75 dark:text-slate-200">{publishStatus}</p>}
         <div className="relative w-full max-w-lg group px-2 md:px-0">
           <Search className="w-5 h-5 md:w-6 md:h-6 absolute left-6 md:left-5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-indigo-500 transition-colors z-20 pointer-events-none" />
-          <input type="text" placeholder="搜索说说…" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="w-full bg-white/40 dark:bg-slate-800/40 backdrop-blur-xl border border-white/40 dark:border-white/5 rounded-xl md:rounded-2xl px-5 md:px-6 py-3 md:py-4 pl-12 md:pl-14 text-sm md:text-base text-slate-800 dark:text-white shadow-lg md:shadow-2xl focus:outline-none focus:ring-2 focus:ring-indigo-500/50 transition-all font-medium relative z-10" />
+          <input type="text" placeholder="搜索说说…" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="w-full bg-white/40 dark:bg-slate-800/40 backdrop-blur-xl border border-white/40 dark:border-white/5 rounded-xl md:rounded-2xl px-4 md:px-6 py-2.5 md:py-4 pl-12 md:pl-14 text-sm md:text-base text-slate-800 dark:text-white shadow-lg md:shadow-2xl focus:outline-none focus:ring-2 focus:ring-indigo-500/50 transition-all font-medium relative z-10" />
         </div>
 
         <div className="flex bg-white/50 dark:bg-slate-800/50 p-1 md:p-1.5 rounded-xl md:rounded-2xl border border-white/50 dark:border-white/10 shadow-sm relative z-10">
-          <button onClick={() => setSortOrder('desc')} className={`flex items-center gap-1.5 md:gap-2 px-4 md:px-6 py-1.5 md:py-2 rounded-lg md:rounded-xl text-[10px] md:text-xs font-black transition-all duration-300 ${sortOrder === 'desc' ? 'bg-indigo-500 text-white shadow-md md:shadow-lg scale-105' : 'text-slate-500 hover:text-indigo-500'}`}>
+          <button onClick={() => setSortOrder('desc')} className={`flex items-center gap-1.5 md:gap-2 px-4 md:px-6 py-1.5 md:py-2 min-h-8 rounded-lg md:rounded-xl text-[11px] md:text-xs font-black transition-all duration-300 ${sortOrder === 'desc' ? 'bg-indigo-500 text-white shadow-md md:shadow-lg scale-105' : 'text-slate-500 hover:text-indigo-500'}`}>
             <ArrowDownAZ size={12} className="md:w-3.5 md:h-3.5"/> 最新
           </button>
-          <button onClick={() => setSortOrder('asc')} className={`flex items-center gap-1.5 md:gap-2 px-4 md:px-6 py-1.5 md:py-2 rounded-lg md:rounded-xl text-[10px] md:text-xs font-black transition-all duration-300 ${sortOrder === 'asc' ? 'bg-indigo-500 text-white shadow-md md:shadow-lg scale-105' : 'text-slate-500 hover:text-indigo-500'}`}>
+          <button onClick={() => setSortOrder('asc')} className={`flex items-center gap-1.5 md:gap-2 px-4 md:px-6 py-1.5 md:py-2 min-h-8 rounded-lg md:rounded-xl text-[11px] md:text-xs font-black transition-all duration-300 ${sortOrder === 'asc' ? 'bg-indigo-500 text-white shadow-md md:shadow-lg scale-105' : 'text-slate-500 hover:text-indigo-500'}`}>
             <ArrowUpZA size={12} className="md:w-3.5 md:h-3.5"/> 最早
           </button>
         </div>
@@ -368,7 +368,7 @@ export default function MomentList({ moments, photos = [], authorName, avatarUrl
 
       <LayoutGroup>
         {feedItems.length > 0 ? (
-          <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 md:gap-7 pb-32">
+          <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 md:gap-7 pb-6 md:pb-32">
             <AnimatePresence mode='popLayout'>
               {feedItems.map(renderMomentCard)}
             </AnimatePresence>
