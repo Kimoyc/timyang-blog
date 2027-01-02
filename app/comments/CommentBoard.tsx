@@ -84,8 +84,8 @@ export default function CommentBoard() {
           <p role="status" className="text-sm text-slate-600 dark:text-slate-300">{status}</p>
         </div>
       </form>
-      <section className="mt-6 space-y-3" aria-label="博客动态" aria-busy={loading}>
-        {loading && <p className={card}>正在加载博客动态…</p>}
+      <section className="mt-6 space-y-3" aria-label="全站留言" aria-busy={loading}>
+        {loading && <p className={card}>正在加载留言…</p>}
         {available && comments.length === 0 && <p className={card}>还没有留言。</p>}
         {comments.map((comment) => (
           <article className={card} key={comment.id}>

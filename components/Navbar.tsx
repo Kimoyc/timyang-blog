@@ -20,7 +20,7 @@ import MobileBackButton from './MobileBackButton';
 
 const NAV_LINKS = [
   { name: '首页', href: '/', icon: Home },
-  { name: '动态', href: '/comments', icon: MessageCircle },
+  { name: '留言墙', href: '/comments', icon: MessageCircle },
   { name: '说说', href: '/moments', icon: Sparkles },
   { name: '文章', href: '/articles', icon: BookOpen },
   { name: '项目', href: '/projects', icon: FolderGit2 },
