@@ -102,7 +102,7 @@ export default function Navbar({ children, dock }: { children: ReactNode; dock: 
 
       {children}
 
-      <footer aria-label="底部工具栏" className={`relative z-50 h-[var(--site-dock-height)] shrink-0 px-3 pb-[env(safe-area-inset-bottom)] sm:px-4 ${inMusicHall ? 'md:hidden' : ''}`}>
+      <footer aria-label="底部工具栏" className={`relative z-[66] h-[var(--site-dock-height)] shrink-0 px-3 pb-[env(safe-area-inset-bottom)] sm:px-4 ${inMusicHall ? 'md:hidden' : ''}`}>
         <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-1.5 md:justify-center">
           <MobileBackButton />
           {dock}
